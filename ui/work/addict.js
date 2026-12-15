@@ -10,6 +10,8 @@ import {hearerOf} from '../../story/systems.js';
 import {boardHtml,fitCords} from './switchboard.js';
 import {colHtml} from './collector.js';
 import * as CO from '../../core/collector.js';
+import {rankState,rankKey,rankBarHtml} from './rankbar.js';
+import {makeGhostGate} from './ghostgate.js';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const $m=v=>'$'+Math.round(v).toLocaleString('ru');
@@ -31,19 +33,19 @@ export function lootHelp(L){if(!L)return'';const P=[],why=[];
  else if(L.calls)P.push(`<p><em>Как работает:</em> бонус действует ${L.calls} статусов подряд. Считаются статусы, а не минуты, так что перерыв бонус не съедает. Одновременно можно держать до 3 таких бонусов.</p><p><em>Как включить:</em> «Включить сейчас» — работает со следующего статуса. «В рюкзак» — вещь полежит, пока не понадобится: Рюкзак открывается клавишей <kbd>B</kbd> или значком рюкзака в верхней полосе, там кнопка «Включить». Выгоднее включать перед счастливым часом или рейдом.</p>`);
  else P.push(`<p><em>Как работает:</em> срабатывает сразу, в рюкзак не кладётся. Нажми «Забрать».</p>`);
  if(L.hh)P.push(`<p>Такие вещи выпадают только в счастливые часы, когда у лидов утро или вечер.</p>`);
- P.push(`<p class="q"><em>Откуда:</em> Гудок ловит Шум на мусорных звонках (автоответчик, гейткипер, «Другое»). Находка бывает не чаще, чем раз в 25 неудачных звонков. После долгой серии без встреч приходит сундук гаранта с вещью получше.</p>`);
+ P.push(`<p class="q"><em>Откуда:</em> Гудок ловит Шум на линии. Находка приходит случайно: не чаще, чем раз в 25 неудачных звонков (неудача — любой звонок, кроме CALL BOOKED и Discovery), и не реже, чем раз в 40. После долгой серии без встреч приходит сундук гаранта с вещью получше.</p>`);
  return P.join('')}
-export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toast,sfx=()=>{},fx=()=>'full',J=null,now=Date.now,lead=()=>null,dayN=()=>0,dPaused=()=>false,extra=()=>'',HH=null,onTab=()=>false,onSys=()=>false,warmDone=null,unl=()=>true,onUnder=null}){
+export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toast,sfx=()=>{},fx=()=>'full',J=null,now=Date.now,lead=()=>null,dayN=()=>0,dPaused=()=>false,extra=()=>'',HH=null,onTab=()=>false,onSys=()=>false,warmDone=null,unl=()=>true,onUnder=null,openRank=()=>{}}){
  const a=()=>A.ensure(save),G=()=>ses.G;
- let waitMs=0,spinning=false,frzT=0,ghT=0,ghI=0,sig='';
+ let waitMs=0,spinning=false,frzT=0,ghT=0,ghI=0,sig='';const GG=makeGhostGate();
  // ---------- полоса в HUD ----------
  const html=()=>`<div class="adx" id="adx" aria-label="Сигнал, заморозка, рюкзак, рейд, цели дня"></div><div class="adx-gh" id="adx-gh" aria-live="polite"></div>`;
  const tracks=()=>{const k=dayKey(now()),T=A.tracksFor(k),st=a().tr.k===k?a().tr.done:{},d=(save.days||{})[k]||{n:0,c:{}},n=dayN();
   const val=x=>x.kind==='dials'?n:x.kind==='talk'?['TALK','CALLBACK','BOOKED','DISCOVERY'].reduce((s,c)=>s+((d.c||{})[c]||0),0):x.kind==='gk'?((d.c||{}).GATEKEEPER||0):x.kind==='hh'?(a().tr.k===k?a().tr.hh||0:0):x.kind==='streak'?(d.bs||0):(a().tr.k===k?a().sigLife-(a().tr.sig0||0):0);
   return T.map(x=>({...x,v:Math.min(x.n,val(x)),done:!!st[x.id]}))};
  const render=(force)=>{const el=document.getElementById('adx');if(!el)return;const t=now(),A_=a(),L=lead(),hh=L&&A.happy(L.state,t),n=dayN(),R=A_.raid,F=A_.frz,P=A_.perk;
-  const tr=tracks(),cur=tr.find(x=>!x.done),inv=Object.values(A_.inv).reduce((s,v)=>s+v,0),act=A_.act.length;
-  const s=[A_.sig,F.ch,F.on?Math.floor((t-F.at)/1000):-1,inv,act,R&&R.on?[R.n,R.m,Math.floor((R.dl-t)/1000)].join():'',HH?HH.sig():'',n,cur?cur.id+cur.v:'',P&&P.pick&&t<P.until?Math.ceil((P.until-t)/60000):'',(ws0=>ws0&&ws0.on?ws0.n+'/'+Math.ceil(ws0.left/1000):'')(A.warmState(save,t,n)),extra()].join('|');
+  const tr=tracks(),cur=tr.find(x=>!x.done),inv=Object.values(A_.inv).reduce((s,v)=>s+v,0),act=A_.act.length,rk=rankState(save,t);
+  const s=[A_.sig,F.ch,F.on?Math.floor((t-F.at)/1000):-1,inv,act,R&&R.on?[R.n,R.m,Math.floor((R.dl-t)/1000)].join():'',HH?HH.sig():'',rankKey(rk),n,cur?cur.id+cur.v:'',P&&P.pick&&t<P.until?Math.ceil((P.until-t)/60000):'',(ws0=>ws0&&ws0.on?ws0.n+'/'+Math.ceil(ws0.left/1000):'')(A.warmState(save,t,n)),extra()].join('|');
   {const c=document.querySelector('#lead .wk-chip.time'),v=hh?'×'+hh.k+' '+hh.name.toLowerCase():'';if(c&&c.dataset.hh!==v){c.dataset.hh=v;c.classList.toggle('hh',!!hh)}}
   if(s===sig&&!force)return;sig=s;
   const ws=A.warmState(save,t,n),warm=ws&&ws.on;
@@ -58,9 +60,9 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
   +(HH&&unl('hh')?HH.chip():'')
   +(P&&P.pick&&t<P.until?`<span class="adx-c perk" title="${esc((A.PERKS3.find(x=>x.id===P.pick)||{}).t||'')}">★︎ ${esc((A.PERKS3.find(x=>x.id===P.pick)||{}).n||'')} <i>${Math.ceil((P.until-t)/60000)} мин</i></span>`:'')
   +(warm?`<span class="adx-c warm${ws.left<120000?' hurry':''}" title="Разгон: ×${A.AD.warm.k} XP и $ (кроме BOOKED и DISCOVERY), пока не прошло ${A.AD.warm.min} минут и не сделано ${A.AD.warm.n} наборов">РАЗГОН ×${A.AD.warm.k} <b>${ws.n}/${A.AD.warm.n}</b><i>${Math.floor(ws.left/60000)}:${String(Math.floor(ws.left/1000)%60).padStart(2,'0')}</i></span>`:'')
-  +extra()+`<span class="adx-tr" title="Цели дня: ${esc(tr.map(x=>x.name+' '+x.n+' → '+x.rt).join(' · '))}">${tr.map(x=>`<i class="${x.done?'ok':x===cur?'cur':''}" style="--p:${(x.v/x.n*100).toFixed(0)}%"></i>`).join('')}${cur?`<span>${esc(cur.name)} <b>${cur.v}/${cur.n}</b></span>`:'<span>все цели дня ✓</span>'}</span>`;
+  +extra()+rankBarHtml(rk);
   el.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>act_(b.dataset.ax));{const hb=el.querySelector('[data-hh]');if(hb&&HH)hb.onclick=()=>HH.open(hb)}};
- const act_=k=>{if(k==='frz')freeze();else if(k==='bag')open('bag');else if(k==='tree')open('tree');else if(k==='raid')raid()};
+ const act_=k=>{if(k==='frz')freeze();else if(k==='bag')open('bag');else if(k==='tree')open('tree');else if(k==='raid')raid();else if(k==='rank')openRank()};
  // ---------- заморозка ----------
  const freeze=()=>{const A_=a();if(A_.frz.on){unfreeze('руками');return}const r=A.freezeOn(save,now());if(!r.ok){toast('Заморозка: '+r.why,'bad');return}
   ses.pause(now());holdAuto(true);document.body.classList.add('frz-on');persist();sfx('chime');toast('❄︎ Заморозка: множитель и Overdrive не сгорают до 3 минут. Автонабор выключен — смени номер спокойно. F — снять');clearTimeout(frzT);frzT=setTimeout(()=>unfreeze('время'),A.AD.freeze.sec*1000);render(1)};
@@ -112,14 +114,14 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
  const spin=(S,cb)=>{spinning=true;const off=fx()==='off';
   const pool=S.chest?['e','l']:['c','u','r','e','l'],tile=()=>{const r=S.chest?(Math.random()<.8?'e':'l'):['c','c','c','u','u','r','e','l'][Math.random()*8|0];return A.pickLoot(r)},N=34,win_=30;
   const items=Array.from({length:N},tile);items[win_]=A.lootById(S.id);if(S.tier!=='l'){items[win_+1]=A.pickLoot('l');items[win_-1]=A.pickLoot(S.chest?'l':'e')}   // near-miss: легенда в одном шаге
-  const w=document.createElement('div');w.className='adr-wrap'+(S.chest?' chest':'');w.innerHTML=`<div class="adr"><div class="adr-h">${S.track?'НАГРАДА ЗА ЦЕЛЬ ДНЯ':S.chest?'СУНДУК ГАРАНТА':'ШУМ НА ЛИНИИ'}<span>${S.track?'цель выполнена: '+esc(S.track):S.chest?'Гудок долго копил помехи — и выловил крупное':'в мусорном звонке что-то есть…'}</span></div>
+  const w=document.createElement('div');w.className='adr-wrap t-'+S.tier+(S.chest?' chest':'')+(off?' off':'');w.style.setProperty('--dl',off?'.3s':'3s');w.innerHTML=`<div class="adr"><div class="adr-h">${S.track?'НАГРАДА ЗА ЦЕЛЬ ДНЯ':S.chest?'СУНДУК ГАРАНТА':'ШУМ НА ЛИНИИ'}<span>${S.track?'цель выполнена: '+esc(S.track):S.chest?'Гудок долго копил помехи — и выловил крупное':'в мусорном звонке что-то есть…'}</span></div>
    <div class="adr-win"><div class="adr-tape">${items.map(L=>`<div class="adr-t" style="--c:${TC(L.r)}"><i>${IC[L.r]}</i><b>${esc(L.n)}</b></div>`).join('')}</div><u class="adr-needle"></u></div><div class="adr-res"></div></div>`;
   document.body.appendChild(w);const tape=w.querySelector('.adr-tape'),TW=132,vw=w.querySelector('.adr-win').clientWidth,target=win_*TW-vw/2+TW/2+(Math.random()*.5-.25)*TW;
   let done=false,ticks=[];const D=off?300:2900;
   const finish=()=>{if(done)return;done=true;ticks.forEach(clearTimeout);tape.style.transition='none';tape.style.transform=`translateX(${-(win_*TW-vw/2+TW/2)}px)`;const el=tape.children[win_];el.classList.add('win');
    const L=A.lootById(S.id);w.querySelector('.adr-res').innerHTML=`<em style="color:${TC(S.tier)}">${TN(S.tier)}</em><b>${esc(L.n)}</b><span>${esc(L.t)}</span>${S.got&&S.got.instant&&S.got.instant.length?`<i>${esc(S.got.instant.join(' · '))}</i>`:''}
     <div>${L.calls?`<button class="pri" data-on>Включить сейчас</button><button data-k>В рюкзак</button>`:'<button class="pri" data-k>Забрать</button>'}<button class="adr-q" data-q aria-expanded="false">Что это?</button></div><div class="adr-help" hidden>${lootHelp(L)}</div><small class="adr-wait">Автонабор ждёт: следующий звонок начнётся, когда закроешь это окно</small>`;
-   sfx(S.tier==='l'||S.tier==='e'?'fanfare':'ching');if(J&&J.burst&&!off){const r=el.getBoundingClientRect();J.burst(r.left+r.width/2,r.top+r.height/2,S.tier==='l'?80:40,{cols:[TC(S.tier),'#fff'],speed:420,g:500,life:1,r:2.4,s:'spark'})}
+   sfx('drop'+S.tier);if(J&&J.burst&&!off){const r=el.getBoundingClientRect();J.burst(r.left+r.width/2,r.top+r.height/2,S.tier==='l'?170:S.tier==='e'?80:S.tier==='r'?46:30,{cols:[TC(S.tier),'#fff'],speed:S.tier==='l'?560:420,g:500,life:S.tier==='l'?1.5:1,r:2.4,s:'spark'})}
    const end=(on)=>{if(on){const r=A.activate(save,S.id);if(!r.ok)toast(r.why,'bad')}persist();w.classList.add('out');setTimeout(()=>w.remove(),200);spinning=false;removeEventListener('keydown',k2,true);render(1);if(cb)cb();else holdDial(false)};
    const b1=w.querySelector('[data-on]'),b2=w.querySelector('[data-k]'),bq=w.querySelector('[data-q]');if(b1)b1.onclick=()=>end(1);b2.onclick=()=>end(0);bq.onclick=()=>{const h=w.querySelector('.adr-help');h.hidden=!h.hidden;bq.setAttribute('aria-expanded',String(!h.hidden));bq.textContent=h.hidden?'Что это?':'Скрыть'}};   // кусок 28: само не закрывается — автонабор ждёт
   const k2=e=>{e.stopPropagation();if(e.code==='Slash'||e.key==='?'){e.preventDefault();const q=w.querySelector('[data-q]');q&&q.click();return}if(['Enter','Space','Escape'].includes(e.code)){e.preventDefault();if(!done)finish();else{const b=w.querySelector('[data-k]');b&&b.click()}}};addEventListener('keydown',k2,true);
@@ -132,7 +134,7 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
   document.body.appendChild(w);const done=id=>{if(id){const r=A.pickPerk(save,id,now());if(r.ok){sfx('levelup');toast('★︎ '+r.p.n+' — на час','gold');persist()}}w.remove();render(1);holdDial(false)};
   w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>done(b.dataset.p));w.onclick=e=>{if(e.target===w)done(null)};sfx('chime')};
  // ---------- призрак ----------
- const ghost=(rec)=>{const el=document.getElementById('adx-gh');if(!el)return;const g=A.ghostLine(save,now(),ghI++,rec);if(!g){el.className='adx-gh';return}
+ const ghost=(rec)=>{const el=document.getElementById('adx-gh');if(!el)return;const g=A.ghostLine(save,now(),ghI++,rec),show=GG.pass(g);if(!g){el.className='adx-gh';return}if(!show)return;
   el.className='adx-gh on '+g.k;const H=g.h||(g.k==='win'?'Новый рекорд':'Ты против себя'),T=String(g.t).replace(/^РЕКОРД · /,'');el.innerHTML=`<em>${H}</em><span>${T.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>${g.p!=null?`<i><b style="width:${Math.round(Math.min(1,g.p)*100)}%"></b></i>`:''}`;clearTimeout(ghT);ghT=setTimeout(()=>{el.className='adx-gh'},g.k==='win'?10000:8000);if(g.k==='win')sfx('chime')};
  // ---------- после статуса ----------
  const pre=()=>{waitMs=0;if(a().frz.on)unfreeze('статус')};
@@ -151,7 +153,7 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
    await ask({title:'Ночная чистка',tone:'bad',ok:'Понял',cancel:'Журнал',text:`ARCHON прошёлся ночью по линиям, где было тихо. ${P.map(x=>`<b>${x.k}</b>: ${x.n} из ${A.AD.norm} наборов`).join(', ')}.<br>Стёрто: <b>−${dx} прогресса района</b>${dm?`, <b>−${$m(dm)}</b>`:''}${op?`, ушёл <b>${op} связист</b>`:''}${ls?`. Серия дней с нормой (${ls}) обнулилась`:''}.<br><br>Каждый звонок уменьшает потерю денег. Чтобы избежать чистки полностью, выполни норму.`}).then(v=>{if(!v)open('log')})}
   if(S.length)toast(`Ночная чистка прошла мимо: щит сработал (${S.map(x=>x.k).join(', ')})`,'gold');render(1)};
  const key=e=>{if(spinning)return true;if(e.code==='KeyF'&&unl('freeze')){freeze();return true}if(e.code==='KeyB'&&unl('bag')){win?close():open('bag');return true}return false};
- const dayLine=n=>{const A_=a();return n>=A.AD.norm?`норма ✓${A_.normDays?` · серия ${A_.normDays} дн.`:''}`:`до нормы ${A.AD.norm-n}`};
+ const dayLine=n=>{const A_=a(),pc=A.paceDelta(save,now()),pace=pc?` <span class="pace ${pc.diff>=0?'up':'down'}" title="К этому часу ты обычно успеваешь ${pc.diff>=0?'меньше':'больше'}">темп ${pc.diff>0?'+':pc.diff<0?'−':'±'}${Math.abs(pc.diff)}</span>`:'';return(n>=A.AD.norm?`норма ✓${A_.normDays?` · серия ${A_.normDays} дн.`:''}`:`до нормы ${A.AD.norm-n}`)+pace};
  const style=(t,G_)=>{const c=now()-15*60000,talk=(G_.undo||[]).some(u=>u.t>c&&['TALK','CALLBACK','BOOKED','DISCOVERY'].includes(u.cls));return A.styleRank(t.rate||0,talk)};
  // D6 v2: итог смены — что ты сделал сегодня против своих рекордов и «обычного себя». Неделя — только в пятницу (конец рабочей недели).
  const pl=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};

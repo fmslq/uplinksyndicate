@@ -1,0 +1,70 @@
+/* Кусок 34 (r2p25): шкала ранга, слив спринта, праздник на сотню, новый ранг, находки по редкости, инструменты меню лидов, тихий темп. */
+/* --- шкала ранга в верхней полосе (вместо полоски целей дня) --- */
+.adx-rk{display:inline-flex;align-items:center;gap:8px;margin-left:auto;height:26px;padding:0 10px 0 6px;border:0;border-radius:6px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#cfd8d3;cursor:pointer;font:600 11.5px var(--ct-mono,monospace);letter-spacing:.06em;transition:background .15s,box-shadow .15s}
+.adx-rk:hover{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--rc)}
+.adx-rk:focus-visible{outline:2px solid var(--rc);outline-offset:2px}
+.adx-rk .cc-emb{width:19px;height:22px;flex:none;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--rc) 55%,transparent))}
+.adx-rk .rk-n{white-space:nowrap;text-transform:uppercase;font-size:11px;color:var(--rc)}
+.adx-rk .rk-b{position:relative;width:clamp(70px,12vw,150px);height:8px;border-radius:99px;background:#0d120d;box-shadow:inset 0 0 0 1px #243024;overflow:hidden}
+.adx-rk .rk-b i{position:absolute;inset:0 auto 0 0;width:var(--rp);border-radius:99px;background:linear-gradient(90deg,hsl(calc(var(--rh) + 18) 85% 46%),hsl(var(--rh) 92% 58%));box-shadow:0 0 8px hsl(var(--rh) 90% 55% / .55);transition:width .6s cubic-bezier(.3,1.2,.5,1),background .6s}
+.adx-rk .rk-b i::after{content:'';position:absolute;top:0;right:0;bottom:0;width:10px;border-radius:99px;background:radial-gradient(circle at 70% 50%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%)}
+.adx-rk.top .rk-b i{background:linear-gradient(90deg,#ffb020,#fff1c2,#ffb020);background-size:200% 100%;animation:rkShine 2.4s linear infinite}
+.adx-rk.idle{opacity:.6}.adx-rk.idle .rk-b i{filter:saturate(.4)}
+@keyframes rkShine{to{background-position:-200% 0}}
+@media(max-width:760px){.adx-rk{margin-left:0}.adx-rk .rk-n{display:none}}
+/* --- слив шкалы спринта --- */
+.wk-spr.drain i{transition:none}.wk-spr.drain{box-shadow:inset 0 0 0 1px #5a2a2a,0 0 12px rgba(255,90,60,.35)}
+/* --- тихий темп в плашке дня --- */
+.wk-dist .day .pace{margin-left:6px;font-weight:600;white-space:nowrap}.wk-dist .day .pace.up{color:#7dff6a}.wk-dist .day .pace.down{color:#ffb020}
+/* --- праздник на сотню --- */
+.pty-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:85}
+.pty-ban{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);z-index:86;pointer-events:none;text-align:center;color:#fff;animation:ptyIn .6s cubic-bezier(.2,1.4,.4,1) both,ptyOut .5s ease-in calc(var(--d,5200ms) - .5s) forwards}
+.pty-ban b{display:block;font:800 clamp(64px,12vw,150px)/.9 var(--ct-display,'Oswald',sans-serif);letter-spacing:.04em;color:#ffd84a;text-shadow:0 0 22px #ff9d1f,0 0 60px #ff5a1f,0 4px 0 #7a3b00;animation:ptyPulse .9s ease-in-out infinite alternate}
+.pty-ban strong{display:block;margin-top:2px;font:800 clamp(22px,3.4vw,44px) var(--ct-display,'Oswald',sans-serif);letter-spacing:.3em;color:#fff;text-shadow:0 0 18px #39ff14,0 2px 0 #052}
+.pty-ban span{display:block;margin-top:8px;font:500 clamp(13px,1.6vw,18px) var(--ct-text,sans-serif);color:#ffe9b8;text-shadow:0 1px 4px #000}
+.pty-ban.l2 b{text-shadow:0 0 28px #ff2bd6,0 0 80px #ff5a1f,0 4px 0 #7a003b}.pty-ban.l3 b,.pty-ban.l4 b{color:#fff1c2;text-shadow:0 0 30px #3ad7ff,0 0 90px #ff2bd6,0 0 140px #ffd84a,0 4px 0 #3a0057;animation-duration:.6s}
+.pty-ban.quiet{animation:ptyOut .4s ease-in calc(var(--d,3500ms) - .4s) forwards}.pty-ban.quiet b{animation:none}
+@keyframes ptyIn{from{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-6deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes ptyOut{to{opacity:0;transform:translate(-50%,-62%) scale(1.08)}}
+@keyframes ptyPulse{to{transform:scale(1.05)}}
+/* --- новый ранг --- */
+.rkx{position:fixed;inset:0;z-index:84;display:grid;place-items:center;pointer-events:none;animation:rkxIn .35s ease-out both}.rkx.out{animation:rkxOut .32s ease-in forwards}
+.rkx-bg{position:absolute;inset:0;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--rc) 26%,rgba(2,6,10,.82)),rgba(2,6,10,.72) 70%)}
+.rkx-c{position:relative;pointer-events:auto;cursor:pointer;display:grid;justify-items:center;gap:6px;padding:28px 40px 24px;text-align:center;max-width:min(520px,92vw)}
+.rkx-rays{position:absolute;left:50%;top:92px;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 32%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);animation:rkxSpin 14s linear infinite;pointer-events:none}
+.rkx-ring{position:absolute;left:50%;top:92px;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid var(--rc);opacity:0;animation:rkxRing 1.8s ease-out infinite;pointer-events:none}.rkx-ring.r2{animation-delay:.9s}
+.rkx-emb .cc-emb{width:150px;height:168px;position:relative;filter:drop-shadow(0 0 22px var(--rc)) drop-shadow(0 0 60px var(--rc));animation:rkxEmb .9s cubic-bezier(.2,1.5,.4,1) both}
+.rkx em{font:700 13px var(--ct-mono,monospace);letter-spacing:.4em;color:#fff;font-style:normal;margin-top:6px;animation:rkxUp .5s .25s both}
+.rkx strong{font:800 clamp(34px,6vw,64px)/1 var(--ct-display,'Oswald',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--rc);text-shadow:0 0 24px var(--rc),0 2px 0 #000;animation:rkxUp .55s .35s both}
+.rkx span{font:500 16px var(--ct-text,sans-serif);color:#eaf2ee;animation:rkxUp .5s .5s both}.rkx small{font:500 12.5px var(--ct-text,sans-serif);color:#9fb0a8;animation:rkxUp .5s .6s both}
+.rkx-b{margin-top:8px;height:34px;padding:0 18px;border:0;border-radius:6px;background:var(--rc);color:#041014;font:700 13px var(--ct-text,sans-serif);cursor:pointer;animation:rkxUp .5s .7s both}
+.rkx.quiet .rkx-rays,.rkx.quiet .rkx-ring{display:none}.rkx.quiet *{animation:none!important}
+@keyframes rkxIn{from{opacity:0}to{opacity:1}}@keyframes rkxOut{to{opacity:0}}@keyframes rkxSpin{to{transform:rotate(360deg)}}
+@keyframes rkxRing{0%{opacity:.8;transform:scale(.5)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes rkxEmb{from{opacity:0;transform:scale(.2) rotate(-14deg)}to{opacity:1;transform:none}}@keyframes rkxUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* --- находка по редкости: вспышка и свечение окна рулетки --- */
+.adr-wrap.t-e .adr{animation:adrGlowE 1.2s ease-out var(--dl,3s) both}.adr-wrap.t-l .adr{animation:adrGlowL 2.4s ease-out var(--dl,3s) both}
+.adr-wrap.t-l::before,.adr-wrap.t-e::before{content:'';position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff,var(--fl,#ffc400) 35%,transparent 70%);animation:adrFlash 1.1s ease-out var(--dl,3s) both}
+.adr-wrap.t-e{--fl:#c06bff}.adr-wrap.t-l{--fl:#ffc400}
+@keyframes adrGlowE{0%,100%{box-shadow:0 0 0 rgba(192,107,255,0)}30%{box-shadow:0 0 60px rgba(192,107,255,.75)}}
+@keyframes adrGlowL{0%{box-shadow:0 0 0 rgba(255,196,0,0)}20%{box-shadow:0 0 120px 20px rgba(255,196,0,.9)}60%{box-shadow:0 0 70px rgba(255,120,0,.6)}100%{box-shadow:0 0 40px rgba(255,196,0,.4)}}
+@keyframes adrFlash{0%{opacity:0}12%{opacity:.75}100%{opacity:0}}
+/* --- инструменты меню «Выбрать лида» (внизу, мелко) --- */
+.wk-pft .pk-tools{display:inline-flex;gap:6px}.pk-t{height:22px;padding:0 8px;border:0;border-radius:4px;background:rgba(255,255,255,.05);color:#8fa39a;font:500 11.5px var(--ct-text,sans-serif);cursor:pointer}
+.pk-t:hover:not(:disabled){background:rgba(255,255,255,.12);color:#fff}.pk-t:disabled{opacity:.4;cursor:default}.pk-t:focus-visible{outline:2px solid #3ad7ff}
+@media(prefers-reduced-motion:reduce){.pty-ban,.pty-ban b,.rkx *,.adr-wrap.t-l .adr,.adr-wrap.t-e .adr,.adr-wrap.t-l::before,.adr-wrap.t-e::before,.adx-rk .rk-b i{animation:none!important}}
+/* --- босс готов: плашка внизу и мигающая иконка карты --- */
+.cc-tab.boss-ping{position:relative;animation:bossPing 1.8s ease-in-out infinite}
+.cc-tab.boss-ping::after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ff2bd6;box-shadow:0 0 8px #ff2bd6;animation:bossDot 1.1s ease-in-out infinite}
+@keyframes bossPing{0%,100%{color:#3ad7ff;filter:drop-shadow(0 0 4px #3ad7ff)}33%{color:#ff2bd6;filter:drop-shadow(0 0 8px #ff2bd6)}66%{color:#ffd45a;filter:drop-shadow(0 0 8px #ffd45a)}}
+@keyframes bossDot{50%{transform:scale(1.5);opacity:.5}}
+.wk-bossbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;width:min(760px,calc(100vw - 32px));display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:10px;background:rgba(10,12,18,.96);box-shadow:0 0 0 1px #ff2bd6,0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(255,43,214,.28);animation:bbIn .45s cubic-bezier(.2,1.3,.4,1) both}
+.wk-bossbar.out{animation:bbOut .3s ease-in forwards}
+.wk-bossbar .bb-ic{flex:none;width:38px;height:38px;border-radius:50%;background:conic-gradient(#ff2bd6,#3ad7ff,#ffd45a,#ff2bd6);animation:bbSpin 3s linear infinite;box-shadow:0 0 14px rgba(255,43,214,.6)}
+.wk-bossbar .bb-t{flex:1;min-width:0}.wk-bossbar em{display:block;font:700 11px var(--ct-mono,monospace);letter-spacing:.14em;color:#ff7ae6;font-style:normal}
+.wk-bossbar b{display:block;margin-top:3px;font:500 15px/1.35 var(--ct-text,sans-serif);color:#f2f5f7}
+.wk-bossbar .bb-b{flex:none;display:flex;flex-direction:column;gap:6px}.wk-bossbar button{height:32px;padding:0 14px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#dfe7ea;font:600 13px var(--ct-text,sans-serif);cursor:pointer}
+.wk-bossbar button.pri{background:#ff2bd6;color:#16001a}.wk-bossbar button:hover{filter:brightness(1.15)}.wk-bossbar button:focus-visible{outline:2px solid #3ad7ff}
+@keyframes bbIn{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}@keyframes bbOut{to{opacity:0;transform:translate(-50%,24px)}}@keyframes bbSpin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.wk-bossbar{flex-wrap:wrap}.wk-bossbar .bb-b{flex-direction:row;width:100%}.wk-bossbar .bb-b button{flex:1}}
+@media(prefers-reduced-motion:reduce){.cc-tab.boss-ping,.cc-tab.boss-ping::after,.wk-bossbar,.wk-bossbar .bb-ic{animation:none!important}.cc-tab.boss-ping{color:#ff2bd6}}

@@ -49,9 +49,9 @@ const miniMap=(G)=>{const cur=G.district;
    return`<g class="is ${st}" style="--d:${dc}"><path d="${cellD(n)}" class="b"/>${st==='cur'?`<circle cx="${x}" cy="${y}" r="${R*.7}" class="halo"/>`:''}<text x="${x}" y="${y+55}">${st==='lock'?'?':n}</text></g>`}).join('')}</svg></button>`};
 
 // ---------- эмблема ранга кодом: щит + шевроны по номеру ранга ----------
-const emblem=(i,c)=>`<svg class="cc-emb" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3l26 9v22c0 17-12 28-26 35C18 62 6 51 6 34V12z" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="2"/>
+export const emblem=(i,c)=>`<svg class="cc-emb" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 3l26 9v22c0 17-12 28-26 35C18 62 6 51 6 34V12z" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="2"/>
  ${Array.from({length:i+1},(_,k)=>`<path d="M18 ${44-k*9}l14 7 14-7" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}${i>=4?`<path d="M32 12l3 6 6.5 1-4.7 4.4 1.1 6.4L32 27l-5.9 2.8 1.1-6.4L22.5 19l6.5-1z" fill="${c}"/>`:''}</svg>`;
-const RANKC=['#7c8781','#9fe8ff','#39ff14','#ffb020','#ff2bd6'];
+export const RANKC=['#7c8781','#9fe8ff','#39ff14','#ffb020','#ff2bd6'];
 
 // К24: окно ачивки — полный текст (в плитке он обрезается), крупный трофей, награда и дата.
 const RAR={c:['Лёгкая','#39ff14'],r:['Средняя','#3ad7ff'],l:['Сложная','#ffc400']};
@@ -154,6 +154,7 @@ export function makePanel(o){
   o.onLayout&&o.onLayout(m,open);if(open&&lastTab!==ui.panelTab)render(true)};
  const setOpen=v=>{const m=mode();if(m==='wide'){ui.panelOpen=v;o.persist()}else if(m==='rail')el._over=v;else el._drawer=v;if(!v)lastTab='';sync();if(v)render(true)};
  const toggle=()=>setOpen(!isOpen());
+ const show=t=>{if(!R[t]||(o.unl&&!o.unl(t))||(ui.panelTab===t&&isOpen()))return;tab(t)};   // как tab, но не закрывает уже открытую вкладку (шкала ранга в верхней полосе)
  const tab=t=>{if(!R[t]||(o.unl&&!o.unl(t)))return;const same=ui.panelTab===t&&isOpen();if(same){setOpen(false);return}o.seenNew&&o.seenNew(t);o.onTab&&o.onTab(t);ui.panelTab=t;o.persist();if(!isOpen())setOpen(true);else{sync();render(true)}};
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.tab)return tab(b.dataset.tab);if(b.dataset.claim){const[k,id]=b.dataset.claim.split('|');return o.claim&&o.claim(k,id,b)}if(b.id==='cc-tg')return toggle();if(b.id==='cc-sw'){o.seenNew&&o.seenNew('tree');return o.openSwitch&&o.openSwitch()}
@@ -171,4 +172,4 @@ export function makePanel(o){
  // куда летит награда: во вкладку ТРОФЕИ, если панель открыта, иначе в рейку/кнопку панели
  const target=()=>{const m=mode();if(m==='drawer'&&!isOpen())return null;return el.querySelector('.cc-tab[data-tab="trophy"]')};
  const catchFx=()=>{const t=target();if(t){t.classList.remove('wk-catch');void t.offsetWidth;t.classList.add('wk-catch')}if(isOpen()&&ui.panelTab==='trophy')refresh()};
- return{badge,vol:()=>o.vol.get(),setVol,el,scrim,sync,toggle,tab,refresh,target,catchFx,isOpen,mode,setOpen}}
+ return{badge,vol:()=>o.vol.get(),setVol,el,scrim,sync,toggle,tab,show,refresh,target,catchFx,isOpen,mode,setOpen}}

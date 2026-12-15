@@ -24,7 +24,7 @@ import {resolveKey} from '../../dialer/hotkeys.js';
 import {parseZoomHistory,viaApp} from '../../dialer/zoomcsv.js';
 import {human} from '../../dialer/sheets.js';import {lstate} from '../../dialer/geo.js';
 import * as SFX from '../../audio/legacy-sfx.js';
-import {makeJuice} from './juice.js';
+import {makeJuice} from './juice.js';import {makeSprint} from './sprint.js';import {makeBossReady} from './bossready.js';import {makeSheetDiag} from './sheetdiag.js';import {TEASE} from '../../story/bosslore.js';import {makeParty} from './party.js';import {makeRankFx} from './rankfx.js';import {makePickTools} from './picktools.js';
 import {makePanel} from './panel.js';
 import {makeProto} from './proto.js';
 import {makeGameMenu} from './gamemenu.js';
@@ -56,7 +56,7 @@ import * as CO_ from '../../core/collector.js';
 import {TIER as TIER_,ensure as adEnsure_} from '../../core/addict.js';
 import {dayKey} from '../../core/stats.js';
 import {isUnl,unlCheck} from '../../core/unlock.js';
-import {makeNag} from './nag.js';
+import {makeNag,makeQuiet} from './nag.js';
 import {zlogAdd,zlogDur,zlogImport,backAt as zBackAt} from '../../core/zlog.js';
 import {LEVELS,RANKS} from '../../core/stats.js';
 
@@ -81,12 +81,12 @@ export function startWork(root,{save,au,demo=null}={}){
  const zp=new ZoomProvider(dbus,now),mp=new ManualProvider(dbus,now),prov=makeCombo(zp,mp);
  if(demo){SM.key='ct1_demo';save=SM.defaults()}else if(tester){SM.key='ct1_test';save=SM.load()}
  const S=save.settings;let frame=null,pendingLate=null,pendingManual=false,waitT=0,lastTempo=null,shownSug=-1;
- const d=new Dialer({bus:dbus,store,readOnly:tester,fetch:(...a)=>fetch(...a),kv,https:demo?true:location.protocol==='https:',zoomProvider:zp,manualProvider:mp,
+ const d=new Dialer({bus:dbus,store,dayKey,readOnly:tester,fetch:(...a)=>fetch(...a),kv,https:demo?true:location.protocol==='https:',zoomProvider:zp,manualProvider:mp,
   zoomSend:m=>frame&&frame.contentWindow&&frame.contentWindow.postMessage(m,ZO),confirm:m=>confirm(m),
   isEditing:l=>l===d.cur&&['wk-notes','wk-cb'].includes(document.activeElement&&document.activeElement.id),
   backAt:ph=>zBackAt(save,ph,now()),
   canStatus:(k,lead,opt)=>WIN.includes(k)?ses.precheck(k,lead,{late:!!(opt&&opt.late),manualWin:!!(opt&&opt.manualWin)}):{ok:true}});
- const ses=new Session({root:save,bus:gbus,prov,now});
+ const ses=new Session({root:save,bus:gbus,prov,now});d.syncCount(((save.days||{})[dayKey(now())]||{n:0}).n);
  // J11: разделы открываются по ходу района 1 (демо — всё сразу)
  const UN=k=>isUnl(save,ses.G,k,!!demo&&!save.unlTest),NW=save.unlNew||(save.unlNew={}),isNew=k=>!!NW[k],seenNew=k=>{if(NW[k]){delete NW[k];persistGame();setTimeout(()=>CC.sync(),0)}};
  ses.setGate(()=>{if(!d.t.loaded)return{ok:false,code:'none'};const g=guard(null,{name:d.t.name,head:d.t.h,rows:d.t.L.map(l=>({phone:d.t.ph(l),result:d.t.res(l)}))});return g.ok||g.code==='exhausted'||g.code==='different'?{ok:true}:g});
@@ -163,7 +163,7 @@ export function startWork(root,{save,au,demo=null}={}){
  const BASE=makeBase({onUnder:()=>goUnder(),dev:{on:()=>synOk(save),tc:r=>(TIER_[r]||['','#9aa'])[1],stock:()=>CO_.devStock(adEnsure_(save),dayKey(now()),((save.days||{})[dayKey(now())]||{n:0}).n),buy:id=>CO_.buyDev(adEnsure_(save),ses.G,id,dayKey(now()),((save.days||{})[dayKey(now())]||{n:0}).n)},pre:(keys,dd)=>{if(dd)for(let i=1;i<dd;i++)STORY.mark('shelf-'+i);story(keys.filter(k=>!STORY.seen(k)))},onEquip:()=>applyCos(),mount:W,save:()=>save,G:()=>ses.G,persist:persistGame,toast:t=>toast(t),sfx:n=>{SFX.snd&&SFX.snd(n);if(n==='ching'&&MUS.lib)MUS.stinger('purchase')},fx:()=>S.fx||'full',
   dark:()=>(save.rank??0)===0&&!!save.wasNobody,today:()=>d.ses.tot,onBuy:()=>{applyCos();hud();CC.refresh&&CC.refresh()},onClose:()=>stFlush()});
  const stFlush=()=>{const q=stQ();if(!q.length||!stSafe()||STORY.isOpen()||ARENA.isOpen()||BASE.isOpen()||document.querySelector(".tut,.ug"))return;const k=q.splice(0);persistGame();const ar=k.filter(x=>x.startsWith('arena-')),sc=k.filter(x=>!x.startsWith('arena-'));
-  const go=()=>{if(ar.length){const dd=+ar.at(-1).split('-')[1];if(dd===ses.G.district)arenaIntro(dd);else ar.forEach(x=>STORY.mark('boss-'+x.split('-')[1]))}};if(sc.length)story(sc,{force:true,cb:go});else go()};
+  const go=()=>{if(ar.length){const dd=+ar.at(-1).split('-')[1];if(dd===ses.G.district){if(!laterOn(ses.G)){bossLater(ses.G);persistGame();DW.sync()}READY.sync()}else ar.forEach(x=>STORY.mark('boss-'+x.split('-')[1]))}};if(sc.length)story(sc,{force:true,cb:go});else go()};
  // СЦЕНЫ СИСТЕМ (кусок 19, story/systems.js): первое открытие вкладки или первое появление системы.
  // Вкладки — сразу (если не идёт серия); сами системы — по одной, не чаще раза в 3 минуты, чтобы не засыпать сценами старое сохранение.
  const SYS_TAB={shift:'shift',map:'map',rank:'rank',dossier:'dossier',trophy:'trophy',tree:'switch',ops:'ops',look:'themes'};
@@ -204,8 +204,8 @@ export function startWork(root,{save,au,demo=null}={}){
   const music=(m==='auto'||m==='soundtrack'||m==='folder')&&MUS.lib;au.setFlags({hum:m==='hum'||((m==='auto'||m==='soundtrack')&&!MUS.lib)});au.hum(au.flags.hum&&(S.music??.3)>0);
   if(music){MUS.setCtx(musCtx());if(!MUS.playing){MUS.start();MUS.playing=1}}else if(MUS.lib&&MUS.decks.length){MUS.decks.forEach(k=>{try{k.a.pause()}catch(e){}});MUS.playing=0}};
  if(!demo){const re=async()=>{removeEventListener('pointerdown',re);removeEventListener('keydown',re);if(S.musicDir&&bgMode()!=='hum'&&bgMode()!=='off')await musLoad('re');bgApply()};addEventListener('pointerdown',re);addEventListener('keydown',re)}
- const DW=makeDistrictWindow({el:$('#dwin'),G:()=>ses.G,state:bossState,hp:bossHp,prog:G=>G.dxp/(districtThr(G.district)*(1-C.bossPhaseShare)),on:()=>S.dwin!==false,fx:()=>S.fx||'full',
-  k:()=>S.dwinH!=null?S.dwinH/100:DW_K0,setK:(k,sv)=>{S.dwinH=Math.round(k*100);if(sv){persistGame();layout&&layout()}},setOn:on=>{S.dwin=on;persistGame();layout&&layout();if(on&&laterOn(ses.G))setTimeout(()=>bossNow(),450)},later:()=>laterOn(ses.G),onLater:()=>{S.dwin=true;persistGame();DW.fold(true);setTimeout(()=>bossNow(),450)},
+ const DW=makeDistrictWindow({el:$('#dwin'),G:()=>ses.G,shown:G=>needKey(save,G)&&G.district>1?G.district-1:G.district,state:bossState,hp:bossHp,prog:G=>G.dxp/(districtThr(G.district)*(1-C.bossPhaseShare)),on:()=>S.dwin!==false,fx:()=>S.fx||'full',
+  k:()=>S.dwinH!=null?S.dwinH/100:DW_K0,setK:(k,sv)=>{S.dwinH=Math.round(k*100);if(sv){persistGame();layout&&layout()}},setOn:on=>{S.dwin=on;persistGame();layout&&layout();if(on&&laterOn(ses.G))setTimeout(()=>bossNow(),450)},later:()=>laterOn(ses.G),onLater:()=>READY.start(ses.G.district),
   onOpen:k=>k==='arena'?ARENA.open(ses.G.district||1):MAP.open()});
  // босс (просьба пользователя): интро на весь экран ~7 с, потом арена закрывается сама и бой идёт на рабочем экране — в окне района, дайлер под рукой.
  // Любая клавиша/клик в интро закрывает его раньше. Полную арену можно открыть кликом по окну района.
@@ -220,10 +220,10 @@ export function startWork(root,{save,au,demo=null}={}){
  // босс вышел впервые в этом районе: интро сейчас (если можно) или в очередь сцен
  const bossCheck=()=>{const G=ses.G,dd=G.district,m=save.meta||(save.meta={});m.bossIntro=m.bossIntro||{};if(bossState(G)==='scenery'||m.bossIntro[dd])return;
   m.bossIntro[dd]=Date.now();persistGame();if(stMode()==='off'){STORY.mark('boss-'+dd);return}
-  const pre='pre-'+dd,pp=!STORY.seen(pre)&&dd<12;
-  if(stSafe()&&!STORY.isOpen()){if(pp)story([pre],{force:true,cb:()=>arenaIntro(dd)});else arenaIntro(dd)}else{const q=stQ();if(pp&&!q.includes(pre))q.push(pre);if(!q.includes('arena-'+dd))q.push('arena-'+dd);toast(`Вышел босс: ${DIST[dd-1][3]}. Арена откроется после серии`,'gold')}};
+  // кусок 34: босс сам не выскакивает. Бой откладывается (урон копится, XP и $ идут как обычно), иконка карты мигает, внизу плашка с объявлением по сюжету (ui/work/bossready.js)
+  if(!laterOn(G)){bossLater(G);persistGame();DW.sync()}READY.sync()};
  // карта мира (R2): полный экран поверх работы, звонок не прерывается
- const MAP=makeMap({onFight:()=>{MAP.close&&MAP.close();S.dwin=true;persistGame();DW.fold(true);setTimeout(()=>bossNow(),500)},trail:()=>TRAIL_COL[equipped(save.meta,'trail')]||null,save,G:()=>ses.G,persist:persistGame,toast:m=>toast(m),fx:()=>S.fx||'full',mount:W,sfx:n=>SFX.snd&&SFX.snd(n),
+ const MAP=makeMap({onKey:()=>{MAP.close&&MAP.close();KEY.open()},onFight:()=>{MAP.close&&MAP.close();READY.start(ses.G.district)},trail:()=>TRAIL_COL[equipped(save.meta,'trail')]||null,save,G:()=>ses.G,persist:persistGame,toast:m=>toast(m),fx:()=>S.fx||'full',mount:W,sfx:n=>SFX.snd&&SFX.snd(n),
   onReveal:(d,cb)=>story(d>1?['capture-'+(d-1),'intro-'+d]:['intro-'+d],{cb}),onOpen:()=>stFlush(),
   info:()=>({lvl:((save.lvl??0)+1)+' · '+((LEVELS[save.lvl??0]||LEVELS[0])[1]),xp:ses.G.lifeXp||0,money:money(ses.G.money)})});
  $('#mid').prepend(CC.el);$('#mid').append(CC.scrim);CC.sync();volUi();
@@ -357,7 +357,7 @@ export function startWork(root,{save,au,demo=null}={}){
  // ---------- верх: источник, темп, Zoom ----------
  const leds=()=>{const s=d.sheets.state(),v=d.view(),z=d.zoom;
   const zl=z.live?['ok','Zoom']:z.gate==='connecting'?['warn','Zoom…']:z.enabled?['bad','Zoom ✕']:['warn','Zoom: приложение'];
-  $('#leds').innerHTML=(v.source==='sheet'?`<span class="wk-led ${s.error?'bad':s.pending?'warn':'ok'}" title="${esc(s.error?(s.banner?s.banner.join(' — '):'Нет связи: запись в очереди'):'Google Таблица')}"><i></i><span class="txt">Sheets${s.pending?' ('+s.pending+')':''}</span></span>`:'')
+  $('#leds').innerHTML=(v.source==='sheet'?`<span class="wk-led ${s.error?'bad':s.pending?'warn':'ok'}" style="cursor:pointer" data-sd title="${esc(s.error?(s.banner?s.banner.join(' — '):'Нет связи: запись в очереди'):'Google Таблица')}. Нажми — подробности и диагностика."><i></i><span class="txt">Sheets${s.pending?' ('+s.pending+')':''}</span></span>`:'')
    +(v.source==='file'?`<span class="wk-led ${v.saveErr?'bad':'ok'}"><i></i><span class="txt">Файл</span></span>`:'')
    +(v.saved?`<span class="wk-led ok"><i></i><span class="txt">Копия ${new Date(v.saved).toLocaleTimeString('ru')}</span></span>`:'')
    +`<span class="wk-led ${zl[0]}" title="Звонки через встроенный Zoom: проверки работают"><i></i><span class="txt">${zl[1]}</span></span>`};
@@ -374,15 +374,7 @@ export function startWork(root,{save,au,demo=null}={}){
  const shown={},rollT={};const roll=(k,el,to,fmt)=>{if(!el)return;if(shown[k]==null||S.fx==='off'||document.hidden){shown[k]=to;el.textContent=fmt(to);return}if(shown[k]===to||rollT[k]&&rollT[k].to===to)return;
   const from=rollT[k]?rollT[k].cur:shown[k],up=to>from,t0=performance.now(),dur=Math.min(1400,450+Math.abs(to-from)*1.2),o=rollT[k]={to,cur:from};shown[k]=to;el.classList.remove('roll-up','roll-dn');void el.offsetWidth;el.classList.add(up?'roll-up':'roll-dn');
   const st=t=>{if(rollT[k]!==o)return;const q=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-q,3);o.cur=Math.round(from+(to-from)*e);el.textContent=fmt(o.cur);if(q<1)requestAnimationFrame(st);else{rollT[k]=null;setTimeout(()=>el.classList.remove('roll-up','roll-dn'),300)}};requestAnimationFrame(st)};
- // спринт 25 (как в старой версии): полоска перетекает цветом от холодного к горячему, на 21+ «кипит»; белая черта — призрак лучшего спринта
- let sprPrev=-1;const sprUi=()=>{const el=$('#spr');if(!el)return;const n=d.ses.sprint|0,p=Math.min(1,n/SPRINT),f=$('#spr-f');
-  if(n!==sprPrev){f.style.width=(p*100)+'%';el.style.setProperty('--h1',String(Math.round(190-p*150)));el.style.setProperty('--h2',String(Math.round(165-p*140)));$('#spr-t').textContent=`${n} / ${SPRINT}`;el.classList.toggle('heat',n>=SPRINT-4);if(n>sprPrev&&sprPrev>=0&&S.fx!=='off'){el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}sprPrev=n}
-  const g=$('#spr-g'),best=save.sprintBest,st0=d.ses.spStart;if(!best||n<1||!st0){g.style.display='none';el.classList.remove('ahead','behind');return}
-  const gp=Math.min(SPRINT,SPRINT*(Date.now()-st0)/best);g.style.display='block';g.style.left=(gp/SPRINT*100)+'%';el.classList.toggle('ahead',n>=gp);el.classList.toggle('behind',n<gp)};
- const sprintFx=ms=>{const el=$('#spr');if(ms&&ms.ms>0&&(!save.sprintBest||ms.ms<save.sprintBest)){const old=save.sprintBest;save.sprintBest=ms.ms;persistGame();if(old)setTimeout(()=>toast('Лучший спринт: '+mmss(ms.ms/1000)+' (было '+mmss(old/1000)+')','gold'),1600)}
-  if(!el||S.fx==='off')return;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');const r=el.getBoundingClientRect(),W=['CLEAR!','SMASHED!','BOOM!','NICE!','ON FIRE!','НЕ ОСТАНАВЛИВАЙСЯ'];
-  J.burst&&J.burst(r.left+r.width/2,r.top+r.height/2,46,{cols:['#ffd84a','#ff5a1f','#39ff14','#fff'],speed:420,g:520,life:.9,r:2.4,s:'spark'});J.burst&&J.burst(r.left+6,r.top+r.height/2,20,{cols:['#ffd84a','#fff'],dir:-2.4,spread:1,speed:380,g:520,life:.8,r:2});J.burst&&J.burst(r.right-6,r.top+r.height/2,20,{cols:['#ffd84a','#fff'],dir:-.74,spread:1,speed:380,g:520,life:.8,r:2});
-  const b=document.createElement('div');b.className='wk-sprban';b.textContent=W[Math.random()*W.length|0];document.body.appendChild(b);setTimeout(()=>b.remove(),1900);setTimeout(()=>{sprPrev=-1;sprUi()},1700)};
+  const SPR=makeSprint({d,save,S,J,toast,persistGame,mmss,SPRINT,sfx:n=>SFX.snd&&SFX.snd(n)}),sprUi=SPR.ui,sprintFx=SPR.fx,PT=makePickTools({d,toast}),PARTY=makeParty({sfx:n=>SFX.snd&&SFX.snd(n),fx:()=>S.fx||'full'}),RKFX=makeRankFx({sfx:n=>SFX.snd&&SFX.snd(n),fx:()=>S.fx||'full',J,openRank:()=>CC.show('rank')}),SD=(()=>{const q=makeSheetDiag({d,ask:o=>ask(o),esc,toast}),L=$('#leds');if(L)L.onclick=e=>{if(e.target.closest('[data-sd]'))q.open()};return q})(),READY=makeBossReady({G:()=>ses.G,save,persist:persistGame,isReady:()=>laterOn(ses.G),play:(k,cb)=>STORY.play(k,cb),ask:o=>ask(o),sfx:n=>SFX.snd&&SFX.snd(n),storyOff:()=>stMode()==='off',canShow:()=>!MAP.isOpen()&&!BASE.isOpen()&&!STORY.isOpen()&&!ARENA.isOpen()&&!ov.classList.contains('open'),begin:d=>{MAP.close&&MAP.close();S.dwin=true;persistGame();DW.fold(true);setTimeout(()=>bossNow(),500)}});   // спринт (ui/work/sprint.js), меню лидов (picktools.js), праздник на сотню (party.js), новый ранг (rankfx.js)
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const COMMS=makeComms({cs:()=>callsign(save),mount:document.body,mode:()=>S.chat||'often',accent:()=>(DIST[(ses.G.district||1)-1]||[])[1]||'#39ff14',sfx:n=>SFX.snd&&SFX.snd(n),
   busy:()=>{const on=d.calling||(d.call&&d.call.ended==null);return on||STORY.isOpen()||ARENA.isOpen()||BASE.isOpen()||!!document.querySelector('.ug')||!!(MAP.isOpen&&MAP.isOpen())||document.querySelector('.tut,.gm,.wk-ov.open')}});
@@ -396,7 +388,7 @@ export function startWork(root,{save,au,demo=null}={}){
  const UNDER=makeUnder({save:()=>save,G:()=>ses.G,persist:persistGame,toast:(m,k)=>toast(m,k),sfx:n=>SFX.snd&&SFX.snd(n),fx:()=>S.fx||'full',now,dayN:()=>((save.days||{})[dayKey(now())]||{n:0}).n,onClose:()=>{hud();stFlush()}});
  const NORMW=makeNormWarn({preview:n=>purgePreview(save,ses.G,now(),n),save,now,sfx:n=>SFX.snd&&SFX.snd(n),dayN:()=>((save.days||{})[dayKey(now())]||{n:0}).n,
   idle:()=>idleMinutes(save,now(),!!(d.calling||(d.call&&d.call.ended==null))),docked:()=>!!document.querySelector('.wk-ov.open,.adw-wrap,.adp-wrap,.ak-wrap')||BASE.isOpen()||UNDER.isOpen()||!!(MAP.isOpen&&MAP.isOpen()),busy:()=>STORY.isOpen()||ARENA.isOpen()||BASE.isOpen()||UNDER.isOpen()||!!document.querySelector('.tut,.ch-wrap,.wu-wrap,.adw-wrap,.adp-wrap,.achm-wrap,.ct-modal')||!!(MAP.isOpen&&MAP.isOpen())});NORMW.start();
- const AX=makeAddict({holdDial:on=>d.hold(on),onUnder:()=>goUnder(),unl:UN,HH,warmDone:o=>WARM.done(o),onTab:(t,re)=>{if(!sysOn(SYS_TAB[t],re))return false;return true},onSys:(id,re)=>sysOn(id,re),extra:()=>KEY.chip(),ses,save,persist:persistGame,toast:(m,k)=>toast(m,k),sfx:n=>SFX.snd&&SFX.snd(n),fx:()=>S.fx||'full',J,now,dPaused:()=>!!d.paused,holdAuto:on=>{if(on){if(frzAuto==null){frzAuto=d.auto;d.auto=false}}else if(frzAuto!=null){d.auto=frzAuto;frzAuto=null}},
+ const AX=makeAddict({openRank:()=>CC.show('rank'),holdDial:on=>d.hold(on),onUnder:()=>goUnder(),unl:UN,HH,warmDone:o=>WARM.done(o),onTab:(t,re)=>{if(!sysOn(SYS_TAB[t],re))return false;return true},onSys:(id,re)=>sysOn(id,re),extra:()=>KEY.chip(),ses,save,persist:persistGame,toast:(m,k)=>toast(m,k),sfx:n=>SFX.snd&&SFX.snd(n),fx:()=>S.fx||'full',J,now,dPaused:()=>!!d.paused,holdAuto:on=>{if(on){if(frzAuto==null){frzAuto=d.auto;d.auto=false}}else if(frzAuto!=null){d.auto=frzAuto;frzAuto=null}},
   lead:()=>{const v=d.view();return v.lead?{state:v.lead.state}:null},dayN:()=>((save.days||{})[dayKey(now())]||{n:0}).n});
  const HALL=makeHall({save,toast:m=>toast(m)});
  const WARM=makeWarm({save,persist:persistGame,sfx:n=>SFX.snd&&SFX.snd(n),toast:(m,k)=>toast(m,k),tester,now,dayN:()=>((save.days||{})[dayKey(now())]||{n:0}).n,
@@ -407,11 +399,11 @@ export function startWork(root,{save,au,demo=null}={}){
   chOpen=true;showChoice({d:dd,save,G:ses.G,persist:persistGame,toast:(m,k)=>toast(m,k),sfx:n=>SFX.snd&&SFX.snd(n)}).then(()=>{chOpen=false})},4000);
  // события района (beats): при пересечении 25/50/65/75% района — одна реплика; если перескочили несколько — только последняя
  // J3: упрёки за простой (ui/work/nag.js): пауза без звонка, или днём/вечером 5+ минут без звонков. Висят, пока не сменит следующий.
- let nagI=0,lastAct=Date.now();const NAGX=makeNag({now,fmt:mmss,sfx:n=>SFX.snd&&SFX.snd(n),state:()=>({paused:!!d.paused,onCall:!!(d.calling||(d.call&&d.call.ended==null)),pauseAt:d.pauseAt||now(),lastAct:Math.max(lastAct,ses.G.last||0)})});
+ let nagI=0,lastAct=Date.now();const NAGX=makeNag({now,fmt:mmss,quiet:makeQuiet(()=>BASE.isOpen()||(MAP.isOpen&&MAP.isOpen())?'world':ov.classList.contains('open')&&ov.dataset.k==='pick'?'picker':null),sfx:n=>SFX.snd&&SFX.snd(n),state:()=>({paused:!!d.paused,onCall:!!(d.calling||(d.call&&d.call.ended==null)),pauseAt:d.pauseAt||now(),lastAct:Math.max(lastAct,ses.G.last||0)})});
  setInterval(()=>{if(!demo||save.nagTest)NAGX.tick()},1000);const nag=()=>{};
  let bPh=0,sbMax=0,bAmbN=-1;const beats=()=>{const G=ses.G,dd=G.district||1,B=BEATS[dd-1],st=save.story;if(!B||!st||!st.seen||(save.meta&&save.meta.captured&&save.meta.captured[dd]))return;
-  const f=G.dxp/districtThr(dd);let hit=null;for(const k of ['rumor','clue','council','lom','call']){if(k==='clue'&&!CLUES[dd])continue;const id='b-'+dd+'-'+k;if(f>=BEAT_AT[k]&&!st.seen[id]){st.seen[id]=Date.now();hit=k}}
-  if(hit){persistGame();const v=hit==='clue'?CLUES[dd]:B[hit];COMMS.say(hit==='clue'?{who:'guide',mood:'worried',text:'Обрывок той ночи · '+v.n+'. '+v.t}:hit==='rumor'?{who:'local',name:v.name,text:v.text}:hit==='call'?(v.guide?{who:'guide',mood:'worried',text:v.text}:{who:'local',name:'Входящий · '+v.name,text:v.text}):hit==='lom'?{who:'lom',text:v}:{who:'council',text:v})}
+  const f=G.dxp/districtThr(dd);let hit=null;for(const k of ['boss','rumor','clue','council','lom','call']){if(k==='clue'&&!CLUES[dd])continue;const id='b-'+dd+'-'+k;if(f>=BEAT_AT[k]&&!st.seen[id]){st.seen[id]=Date.now();hit=k}}
+  if(hit){persistGame();const v=hit==='clue'?CLUES[dd]:hit==='boss'?TEASE[dd-1]:B[hit];COMMS.say(hit==='clue'?{who:'guide',mood:'worried',text:'Обрывок той ночи · '+v.n+'. '+v.t}:hit==='rumor'||hit==='boss'?{who:'local',name:v.name,text:v.text}:hit==='call'?(v.guide?{who:'guide',mood:'worried',text:v.text}:{who:'local',name:'Входящий · '+v.name,text:v.text}):hit==='lom'?{who:'lom',text:v}:{who:'council',text:v})}
   // Q8: долгий район — больше событий (день в районе считается от захода)
   const di=st.dIn&&st.dIn.d===dd?st.dIn:(st.dIn={d:dd,t:Date.now()}),days=(Date.now()-di.t)/864e5;
   const nU=G.undo.length,rolled=nU!==bAmbN;bAmbN=nU;
@@ -419,7 +411,7 @@ export function startWork(root,{save,au,demo=null}={}){
    if(al.length&&Math.random()<.3){const n=al[Math.random()*al.length|0],L=ALLY_SAY[n];COMMS.say({who:'local',name:'Союзник · '+DIST[n-1][3],text:L[Math.random()*L.length|0].replace(/^[^«]*«/,'').replace(/»\s*$/,'')},'amb',ambientGapMin(days)*60000)}
    else{const pool=AMBIENT[actOf(dd)],v=pool[Math.random()*pool.length|0];COMMS.say(v,'amb',ambientGapMin(days)*60000)}}
   const bs=bossState(G);if(bs==='boss'){const ph=phaseOf(bossHp(G));if(bPh&&ph>bPh&&ph>=2)COMMS.say({who:'boss',name:DIST[dd-1][3],text:B['ph'+ph]},'ph',0);bPh=ph}else bPh=0};
- const hud=()=>{NORMW.check();const mb=document.querySelector('[data-act=manualwin]');if(mb)mb.textContent=`Статус без Zoom · ${ses.manualLeft()} / 5`;const G=ses.G,t=now(),on=d.calling||(d.call&&d.call.ended==null),w=winNow(),el=$('#streak');
+ const hud=()=>{NORMW.check();READY.sync();const mb=document.querySelector('[data-act=manualwin]');if(mb)mb.textContent=`Статус без Zoom · ${ses.manualLeft()} / 5`;const G=ses.G,t=now(),on=d.calling||(d.call&&d.call.ended==null),w=winNow(),el=$('#streak');
   el.className='wk-streak '+w.state;const frac=w.left!=null&&w.allowed?w.left/w.allowed:w.state==='online'?1:0;$('#ringfg').style.strokeDashoffset=String(119.4*(1-frac));
   $('#ringt').textContent=w.state==='online'?'☎':w.left!=null?(w.left>=60?Math.ceil(w.left/60)+'м':w.left):'–';
   $('#sk-n').innerHTML=`СЕРИЯ ${w.streak}<em>x${w.mult}</em>`;
@@ -439,18 +431,19 @@ export function startWork(root,{save,au,demo=null}={}){
  const refused=r=>{SFX.snd('del');if(r.refused==='manualWait'){toast('Подожди пару секунд после прошлого статуса и попробуй снова','bad');return}if(r.refused==='manualLimit'){toast('Сегодня лимит ручных статусов исчерпан или таблица не готова','bad');return}const nm=BUTTONS[r.index].name;toast(`Сорри, ${nm} нельзя поставить: разговор ${mmss(r.dur||0)} по Zoom, нужно от ${mmss(r.min)}. Кнопка «Статус без Zoom» — над статусами`,'bad')};
  // J11: что открылось после статуса — тост, подсветка кнопки и сцена (сюжетное событие)
  const unlTick=()=>{const nw=unlCheck(save,ses.G,now(),!!demo&&!save.unlTest);if(!nw.length)return;nw.forEach((u,i)=>{NW[u.id]=1;setTimeout(()=>toast('Открыто: '+u.n,'gold'),400+i*900)});CC.sync();AX.render(true);setTimeout(()=>{for(const u of nw)if(sysOn(u.sys))break},1200)};
- dbus.on('callEnded',()=>{lastAct=now();TUN(0)});dbus.on('callConnected',()=>TUN(1));
+ dbus.on('callEnded',()=>{lastAct=now();TUN(0)});dbus.on('callConnected',()=>TUN(1));dbus.on('dayRolled',e=>SPR.drain(e.left,'day'));dbus.on('sprintDrain',e=>SPR.drain(e.left,'shift'));{const L0=d.takeSprLeft();if(L0)SPR.drain(L0,'day')}
  dbus.on('statusSet',meta=>{const L=meta.lead,f=SFX.FXT[meta.index];CST.rec(meta);FU.onStatus(meta);
   AX.pre();const out=ses.setStatus(meta.index,{key:L.phone,phone:L.phone,business:L.biz,state:L.state},{had:!!meta.changed,late:!!pendingLate,manualWin:pendingManual,back:meta.back||null});
   if(out.back)toast('Звонок был '+new Date(out.back).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+': статус записан в тот день');
   if(f)J.exit($('#card'),f[0],f[1],f[2],!!meta.win)
-  if(meta.milestone){const M=meta.milestone;setTimeout(()=>SFX.snd(M.kind==='hundred'?'fanfare':'levelup'),500);setTimeout(()=>{if(M.kind==='hundred')J.free(M.n+' CALLS','#ffc400');sprintFx(M)},meta.win?1200:500)}
+  const counted=!!(out.ev&&!out.ev.spam&&!out.blocked);if(!counted&&!meta.changed)d.untally(L.phone);   // не засчитала игра (слишком быстро, нет подтверждения) — не считаем ни в дне, ни в спринте
+   if(meta.milestone&&counted){const M=meta.milestone;if(M.kind==='hundred')setTimeout(()=>PARTY.play(M.n),meta.win?1100:400);else{setTimeout(()=>SFX.snd('levelup'),500);setTimeout(()=>sprintFx(M),meta.win?1200:500)}}
   if(out.blocked){toast(out.blocked==='none'||out.blocked==='broken'?'Игра не начисляет: таблица не подтверждена':'Игра не начислила за этот статус','bad')}
   TUN(0);const e=out.ev;if(e){if(!e.spam&&(e.x>0||e.m>0)){SFX.snd('rewardsoft');RF.fly(e.x,e.m,document.querySelector(`[data-st="${meta.index}"]`),()=>hud())}gain(e.x,e.m);if(!e.captured)DW.hit(e.cls);if(MUS.lib){if(e.captured)MUS.stinger('capture');else if(e.cls==='BOOKED')MUS.stinger('booked');else if(e.cls==='DISCOVERY')MUS.stinger('discovery')}if(ARENA.isOpen()){if(e.captured)ARENA.defeat();else ARENA.hit(e.cls)}if(!e.captured)bossCheck();if(e.spam)toast(`Слишком быстро: ${((e.spamGap||0)/1000).toFixed(1)} с после прошлого статуса (нужно от ${C.antispamSec} с, а Zoom звонка не видно) — награды нет`,'bad');if(e.pen==='drop')toast('Окно сгорело: жар на ступень ниже','bad');if(e.pen==='reset')toast('Перерыв больше 40 мин: серия с нуля','bad');
    if(e.odStart){toast(`OVERDRIVE ${C.od.sec/60} мин: $ x${C.od.money}, XP x${C.od.xp}`,'gold')}if(e.captured)toast('РАЙОН ЗАХВАЧЕН · открой карту: мост в следующий район можно открыть','gold');if(e.settle&&e.settle.bonus&&e.settle.bonus.x)setTimeout(()=>gain(e.settle.bonus.x,e.settle.bonus.m),700)}
   if(out.meta&&out.meta.manualWin){persistGame();const b=document.querySelector('[data-act=manualwin]');if(b)b.textContent=`Статус без Zoom · ${ses.manualLeft()} / 5`;toast('Статус записан без подтверждения Zoom · осталось '+ses.manualLeft()+' из 5')}if(out.meta&&out.meta.winUnverified)toast('Без данных Zoom встреча идёт «на проверку»: в таблицу записано, игра считает как разговор','bad');
   (out.achv||[]).forEach(a=>reward('Ачивка · забери в ТРОФЕЯХ',a.n||a.name,a.h,a.r||'c'));(out.missions||[]).forEach(m=>reward('Задание выполнено',m.name,'+'+money(m.money),'r'));if(out.trophy)reward('Трофей · забери в ТРОФЕЯХ',out.trophy.company,'','l');
-  if(out.levelUp!=null)reward('Новый уровень '+(out.levelUp+1),(LEVELS[out.levelUp]||[])[1]||'','','r');if(out.rankUp!=null)reward('Новый ранг',(RANKS[out.rankUp]||[])[1]||'','','l');
+  if(out.levelUp!=null)reward('Новый уровень '+(out.levelUp+1),(LEVELS[out.levelUp]||[])[1]||'','','r');if(out.rankUp!=null)RKFX.play(out.rankUp);
   AX.onStatus(out);if(out.held&&!keyTold){keyTold=1;toast('Мост закрыт: прогресс копится, пока нет пропуска. Нажми на замок в полосе сверху, там видно, что нужно','bad')}
   if(e&&!out.blocked){flowPop(e);const c=e.cls,often=(S.chat||'often')==='often';
    if(c==='BOOKED'||c==='DISCOVERY')COMMS.say({who:'guide',mood:'happy',text:pick(LINES.booked)},'booked',240000);
@@ -519,7 +512,7 @@ export function startWork(root,{save,au,demo=null}={}){
   const dd=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${+m[3]}.${m[2]}`:esc(v||'')};
   $('#p-l').innerHTML=(P.up?'<button class="wk-li more" data-more="-1">▲ Показать выше</button>':'')+P.rows.map(r=>`<div role="button" tabindex="0" class="wk-li ${r.now?'now':''} ${r.done?'done':''} ${r.first?'fs':''}" data-i="${r.i}"><div class="r1"><b>${esc(r.biz)}</b>${r.now?'<span class="nw">сейчас</span>':''}${r.result?`<span class="sb" style="--c:${r.color}" title="${esc(r.result)}"><span class="sbt">${esc(r.result)}</span><i class="x" data-x="${r.i}" title="Убрать статус" role="button" tabindex="0"><svg viewBox="0 0 16 16" width="9" height="9" style="pointer-events:none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></i></span>`:''}</div><div class="r2"><span>${esc(r.type||'—')} · ${esc(r.state||'—')}</span>${!r.dialable?'<span>Нет корректного номера — проверь Phone в таблице</span>':''}${r.local?`<span class="lt ${r.local.work?'w':''}" title="${esc(r.tz)}">${esc(r.local.time)} ${esc(r.local.tz)}</span>`:''}${r.date?`<span class="dt" title="Дата статуса">${dd(r.date)}</span>`:''}${r.notes?`<em>${esc(r.notes)}</em>`:''}</div>${r.prep?`<div class="p">${esc(r.prep.slice(0,160))}</div>`:''}</div>`).join('')
    +(P.down?'<button class="wk-li more" data-more="1">▼ Показать ниже</button>':'')+(P.rows.length?'':'<div class="wk-ver" style="padding:14px">Ничего не найдено</div>');
-  {const ft=$('#p-ft');if(ft)ft.innerHTML=`<span>${P.filtered?'<kbd>Enter</kbd> выбирает первого':'Клик по лиду: очередь пойдёт дальше от него'}</span><span>${P.total} ${P.filtered?'по фильтру':'всего'}</span>`}
+  {const ft=$('#p-ft');if(ft){ft.innerHTML=`<span>${P.filtered?'<kbd>Enter</kbd> выбирает первого':'Клик по лиду: очередь пойдёт дальше от него'}</span><span>${P.total} ${P.filtered?'по фильтру':'всего'}</span>`+PT.html();PT.bind(ft)}}
   if(first){const nw=$('#p-l .wk-li.now');if(nw)nw.scrollIntoView({block:'center'})}
   if(first){const q=$('#p-q');q.focus();q.oninput=()=>{M.q=q.value;M.off=0;pickerUi();$('#p-l').scrollTop=0};q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=$('#p-l .wk-li[data-i]');if(f)f.click()}};$('#p-hide').onclick=()=>{M.hide=!M.hide;M.off=0;pickerUi()};
    $('#p-only').onclick=()=>{d.setFilter({type:M.type,state:M.state,tz:M.tz});closeOv()};$('#p-reset').onclick=()=>{M={...M,type:'',state:'',tz:'',q:'',off:0};$('#p-q').value='';d.setFilter({},true);pickerUi()};
@@ -574,7 +567,7 @@ export function startWork(root,{save,au,demo=null}={}){
    if(t.dataset.stm){S.storyMode=t.dataset.stm;persistGame();setUi();return}
    if(t.dataset.fx){S.fx=t.dataset.fx;W.classList.toggle('fx-off',S.fx==='off');persistGame();setUi();return}
    const b=t.dataset.b;const A=({zlog:()=>copy(d.zoom.logText(),'Журнал Zoom скопирован ('+d.zoom.log.length+' событий)'),zgate:()=>{gateQuiet=true;d.zoom.startGate(15000);setUi()},zcsv:pickZoomCsv,open:()=>{closeOv();openFileDlg()},switch:()=>{closeOv();d.switchBase().then(layout)},ourl:()=>{d.openSheetUrl($('#s-url').value);closeOv()},
-     gssave:async()=>{d.setSheets({url:$('#s-gs').value.trim(),token:$('#s-tok').value.trim(),on:true});$('#gs-r').textContent='Проверяю…';const r=await d.testConnection();$('#gs-r').textContent=r&&r.ok?'Связь есть ✓':'Нет связи: '+((r&&(r.error?human(r.error):r.msg))||'?')},
+     gssave:async()=>{d.setSheets({url:$('#s-gs').value.trim(),token:$('#s-tok').value.trim(),on:true});$('#gs-r').textContent='Проверяю…';const r=await d.testConnection();$('#gs-r').textContent=r&&r.ok?'Связь есть ✓':'Нет связи: '+(r?[r.title,r.text].filter(Boolean).join(' — ')||(r.error?human(r.error):r.msg)||'причина не получена (нажми F12 → Network и пришли отчёт)':'нет ответа')},
      gscopy:()=>copy(d.getAppsScript(),'Apps Script скопирован (с твоим словом)'),gsrnd:()=>{d.rndSecret();setUi();toast('Новое слово: обнови его и в скрипте')},pull:()=>{d.sheets.pull();toast('Обновляю из таблицы…')},
      bk:async()=>{if(!globalThis.showDirectoryPicker){toast('Папку для копий можно выбрать только в Chrome или Edge');return}try{const h=await showDirectoryPicker({mode:'readwrite'});await d.setBackupDir(h);toast('Папка для копий выбрана')}catch(e){}},tsv:()=>copy(d.tsv(),'База скопирована: вставь в Google Таблицу'),
      sdir:async()=>{if(!globalThis.showDirectoryPicker){toast('Папку со звуками можно выбрать только в Chrome или Edge');return}await SFX.sndPick(kv);setUi()},mnext:()=>{if(MUS.lib){MUS.next(1.5);setTimeout(setUi,500)}},mdir:async()=>{await musLoad('pick');await bgApply();setUi()},snames:()=>copy(SFX.sndNamesText(),'Список имён звуков скопирован'),mapreset:()=>{d.resetMap();setUi()},end:()=>{closeOv();shiftEnd()},export:()=>SM.exportFile(save),menu:()=>{if(!demo)SM.save(save);location.href=location.pathname}})[b];if(A)A()};
@@ -586,7 +579,7 @@ export function startWork(root,{save,au,demo=null}={}){
   if(!z.ok){r.textContent='Это не история звонков Zoom';return}const zi=zlogImport(save,z.calls,now());persistGame();const out=z.calls.filter(c=>c.dir==='out'),talk=out.filter(c=>c.dur>=60).length;
   r.innerHTML=`Звонков: <b>${z.calls.length}</b> (исходящих ${out.length}) · разговоров от 1 мин: <b>${talk}</b> · самый долгий: <b>${mmss(Math.max(0,...out.map(c=>c.dur)))}</b><br>В журнал: новых <b>${zi.add}</b>, уже было ${zi.dup} · всего в памяти ${zi.total}<br>${viaApp(z.devices)?'⚠ Звонки шли через приложение Zoom ('+esc(z.devices.join(', '))+'): браузер их не видел. Звони через встроенный телефон.':'Звонки через встроенный телефон ✓'}`};i.click()};
  // --- итог смены
- const shiftEnd=()=>{const r=endShift(save,ses.G,now());persistGame();setTimeout(stFlush,1500);openOv('end',shiftEndHtml(r,AX),1);$('#e-x').onclick=closeOv;$('#e-ok').onclick=closeOv;save.shift={start:now()}};
+ const shiftEnd=()=>{const r=endShift(save,ses.G,now());d.endSprint();persistGame();setTimeout(stFlush,1500);openOv('end',shiftEndHtml(r,AX),1);$('#e-x').onclick=closeOv;$('#e-ok').onclick=closeOv;save.shift={start:now()}};
  // ---------- старт ----------
  unlCheck(save,ses.G,now(),!!demo);layout();leds();banner();zoomUi();hud();tempoUi();
  setInterval(()=>{d.tick();hud()},250);

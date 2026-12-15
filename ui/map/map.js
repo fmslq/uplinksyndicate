@@ -5,7 +5,7 @@ import {WORLD,NODES,mapState,markSeen,moveTo,openBridge,fitScale,LEVEL_MULT,leve
 import {district,districtGround,water,terrain,roads,crest,caller,segD,RIDDLES,radarWorld,cells,cellD,bridge,BRIDGES,midOf} from '../../art/world.js';
 import {bridgeGeo,coast} from '../../art/land.js';
 import {hasArt,artUrl} from '../../art/overrides.js';
-import {keyFor} from '../../core/keys.js';
+import {keyFor,keyReqs} from '../../core/keys.js';
 import {DIST,SHOP_ITEMS} from '../../core/meta.js';
 import {CONFIG as C,districtThr} from '../../core/config.js';
 import {bossState} from '../../core/engine.js';
@@ -29,6 +29,9 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
  const root=o.save;
  const reduce=()=>RM.matches||o.fx()==='off';
  // кусок 22: мост в район d открывается, когда есть проход на этой границе (если он там нужен)
+ // кусок 34: что нужно для прохода — прямо в карточке района (раньше было только «нужен проход», без пояснений и без кнопки)
+ const keyHint=d=>{const k=keyFor(d);if(!k||ms.bridge(d)!=='pass'||d!==ms.cur)return'';const q=keyReqs(root,o.G(),k),m=v=>'$'+Math.round(v).toLocaleString('ru');
+  return`<p class="wm-bs wm-key"><b>${esc(k.n)}</b>: ${q.list.map(x=>esc(x.t)+' '+(x.money?m(x.v)+' / '+m(x.n):x.v+' / '+x.n)).join(' · ')}. Условия считаются с момента, как ты дошёл до этой границы.</p>`};
  const pass=d=>{const k=keyFor(d);return!k||!!(root.keys&&root.keys[k.id]&&root.keys[k.id].got)};
  const S=()=>ms=mapState(root,o.G(),pass);
  const vis=d=>d===1||(root.map.seen||[]).includes(d);                 // район виден (туман снят)
@@ -190,13 +193,13 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
    ${lk?`<p class="wm-rq">«${esc(RIDDLES[i]||'')}»</p>`:`<div class="wm-pb"><div class="r"><span>Прогресс захвата</span><b>${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div><div class="r sm"><span>XP района</span><b>${num(xp)} / ${num(thr)}</b></div></div>`}
    <div class="wm-kv"><span>Сложность</span><b>×${cf[3]} · ${cf[2]} дн. по плану</b></div>
    <div class="wm-kv"><span>Босс</span><b>${lk||!boss&&d===ms.cur&&s==='current'?'???':esc(D[3])}</b></div>${!lk&&(boss)?`<p class="wm-bs">${esc(D[4])}</p>`:''}
-   ${d>1&&!lk&&BRIDGES[d]?`<div class="wm-kv"><span>Мост</span><b>${esc(BRIDGES[d].n)} · ${{open:'открыт',ready:'можно открыть',pass:'нужен проход',locked:'закрыт'}[ms.bridge(d)]}</b></div>${ms.bridge(d)!=='open'?`<p class="wm-bs">${esc(BRIDGES[d].lock)}</p>`:''}`:''}
+   ${d>1&&!lk&&BRIDGES[d]?`<div class="wm-kv"><span>Мост</span><b>${esc(BRIDGES[d].n)} · ${{open:'открыт',ready:'можно открыть',pass:'нужен проход',locked:'закрыт'}[ms.bridge(d)]}</b></div>${ms.bridge(d)!=='open'?`<p class="wm-bs">${esc(BRIDGES[d].lock)}</p>${keyHint(d)}`:''}`:''}
    <div class="wm-kv"><span>Награда</span><b>${d<12?(lk?'???':'путь в район '+(d+1)):'Вершина'} · предметы базы</b></div>
    <ul class="wm-shop">${items.map(x=>`<li class="${lk?'lk':''}"><i>${lk?icon('lock'):icon('base')}</i><b>${esc(lk?'???':x.name)}</b><span>${esc(x.tier)}</span></li>`).join('')}</ul>
-   <button class="wm-go ${lk||!lk&&!ms.reach(d)&&ms.bridge(d)!=='ready'?'off':''}" id="wm-go" ${lk||busy?'disabled':''}>${lk?`${icon('lock')}В тумане — захвати район ${ms.cur}`:!ms.reach(d)?(ms.bridge(d)==='ready'?`${icon('map')}Открыть мост<kbd>Enter</kbd>`:`${icon('lock')}Сначала мост`):here?`${icon('map')}Ты здесь · Enter — ближе`:`${icon('map')}Идти сюда<kbd>Enter</kbd>`}</button>`};
+   <button class="wm-go ${lk||!lk&&!ms.reach(d)&&ms.bridge(d)!=='ready'?'off':''}" id="wm-go" ${lk||busy?'disabled':''}>${lk?`${icon('lock')}В тумане — захвати район ${ms.cur}`:!ms.reach(d)?(ms.bridge(d)==='ready'?`${icon('map')}Открыть мост<kbd>Enter</kbd>`:(ms.bridge(d)==='pass'&&keyFor(d)&&o.onKey?`${icon('lock')}Получить проход: ${esc(keyFor(d).n)}`:`${icon('lock')}Сначала мост`)):here?`${icon('map')}Ты здесь · Enter — ближе`:`${icon('map')}Идти сюда<kbd>Enter</kbd>`}</button>`};
  const goalHtml=()=>{const G=o.G(),d=ms.cur,D=DIST[d-1],thr=districtThr(d),b=bossState(G),left=Math.max(0,thr-G.dxp);
   return`<small>${b==='scenery'?'ТЕКУЩАЯ ЦЕЛЬ':b==='boss'?'ФАЗА БОССА':'ФИНАЛЬНЫЙ УДАР'}</small><b>${b==='scenery'?`Захвати ${esc(D[0])}`:b==='boss'?`${esc(D[3])} вышел из тени`:`Добей ${esc(D[3])}`}</b>
-   <span>${b==='finish'?'Нужен BOOKED или DISCOVERY':`осталось ${num(left)} XP`}</span>${ms.reveal.length?`<em>Новый район открыт!</em>`:NODES.some((_,i)=>ms.bridge(i+1)==='ready')?`<em>Мост готов — нажми на него</em>`:''}${laterOn(G)&&o.onFight?`<button class="wm-fight" id="wm-fight">Босс ждёт — начать бой</button>`:''}`};
+   <span>${b==='finish'?'Нужен BOOKED или DISCOVERY':`осталось ${num(left)} XP`}</span>${ms.reveal.length?`<em>Новый район открыт!</em>`:NODES.some((_,i)=>ms.bridge(i+1)==='ready')?`<em>Мост готов — нажми на него</em>`:''}${laterOn(G)&&o.onFight?`<button class="wm-fight" id="wm-fight">Босс ждёт — досье и бой</button>`:''}`};
  const listHtml=()=>NODES.map((_,i)=>{const d=i+1,s=ms.state(d),lk=s==='locked';return`<button class="wm-li st-${s} ${d===sel?'on':''}" data-d="${d}">${crest(i,s)}<b>${d}. ${esc(lk?'???':DIST[i][0])}</b><span>${lk?ST[s]:ms.pct(d)+'%'}</span></button>`}).join('');
  const refresh=()=>{if(!el)return;S();const inf=o.info();$('#wm-tot').textContent=`КОНГЛОМЕРАТ · район ${ms.cur} из 12 · вся карта ${total()}%`;
   $('#wm-stats').innerHTML=`<span><small>Уровень</small><b>${esc(inf.lvl)}</b></span><span><small>XP</small><b>${num(inf.xp)}</b></span><span><small>Деньги</small><b class="m">${esc(inf.money)}</b></span>`;
@@ -212,7 +215,7 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
   setTimeout(()=>{if(!el)return;if(g)g.outerHTML=bridge(d,'open');S();$('#wm-bms').innerHTML=NODES.slice(1).map((_,k)=>bmark(k+2)).join('');$('.wm-rt-done').setAttribute('d',doneD());o.toast(`${B.n}: ${B.done}`);busy=false;el.classList.remove('busy');renderBmp();
    if(ms.reveal.includes(d)&&!queue.includes(d))queue.push(d);runQueue()},reduce()?50:2100)};
  const go=d=>{if(busy)return;const s=ms.state(d);if(s==='locked'){card.classList.remove('no');void card.offsetWidth;card.classList.add('no');return}
-  {const b=ms.bridge(d);if(b==='ready')return openB(d);if(!ms.reach(d)){card.classList.remove('no');void card.offsetWidth;card.classList.add('no');const B=BRIDGES[b==='pass'?d:(()=>{let k=2;while(k<=d&&ms.bridge(k)==='open')k++;return k})()];if(B)o.toast(`${B.n}: ${B.lock}`);return}}
+  {const b=ms.bridge(d);if(b==='ready')return openB(d);if(!ms.reach(d)){card.classList.remove('no');void card.offsetWidth;card.classList.add('no');const B=BRIDGES[b==='pass'?d:(()=>{let k=2;while(k<=d&&ms.bridge(k)==='open')k++;return k})()];if(B)o.toast(`${B.n}: ${B.lock}`);if(b==='pass'&&keyFor(d)&&o.onKey)o.onKey();return}}
   const p=root.map.pos;if(d===p)return focus(d,Math.min(2,lvl()+1));if(lvl()===0)focus(p,1,420);walk(p,d,()=>{sel=d;refresh()})};
  const radarFill=()=>{const r=$('.wm-r');if(ms.theme==='radar'&&!r.childElementCount)r.innerHTML=radarWorld(ms.open)};
  const theme=t=>{root.map.theme=t;el.dataset.theme=t;o.persist();S();radarFill();drawFog();refresh()};
@@ -231,7 +234,7 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
    {const b=e.target.closest('[data-br]');if(b){const d=+b.dataset.br,B=BRIDGES[d],st=ms.bridge(d),r=el.getBoundingClientRect();if(B){tip.innerHTML=`<b>${esc(B.n)}</b><span>${st==='open'?esc(B.done):st==='ready'?'Нажми — открыть мост':esc(B.lock)}</span>`;tip.style.transform=`translate(${Math.round(e.clientX-r.left+16)}px,${Math.round(e.clientY-r.top+18)}px)`;tip.classList.add('on');return}}}
    const m=e.target.closest('.wm-m,.dz,.ri');if(!m){tip.classList.remove('on');return}const d=+m.dataset.d,s=ms.state(d),r=el.getBoundingClientRect();
    tip.innerHTML=`<b>${esc(s==='locked'?'???':DIST[d-1][0])}</b><span>${ST[s]}${s==='locked'?'':' · '+ms.pct(d)+'%'}</span>`;tip.style.transform=`translate(${Math.round(e.clientX-r.left+16)}px,${Math.round(e.clientY-r.top+18)}px)`;tip.classList.add('on')});
-  const up=e=>{if(!drag)return;const was=drag.m;drag=null;el.classList.remove('drag');if(was)return;{const b=e.target.closest('[data-br]');if(b){const d=+b.dataset.br;if(ms.bridge(d)==='ready')return openB(d);select(d,lvl()>0);const B=BRIDGES[d];if(B&&ms.bridge(d)!=='open')o.toast(`${B.n}: ${B.lock}`);return}}const m=e.target.closest('.wm-m,.dz,.ri');if(!m)return;const d=+m.dataset.d;
+  const up=e=>{if(!drag)return;const was=drag.m;drag=null;el.classList.remove('drag');if(was)return;{const b=e.target.closest('[data-br]');if(b){const d=+b.dataset.br;if(ms.bridge(d)==='ready')return openB(d);select(d,lvl()>0);const B=BRIDGES[d];if(B&&ms.bridge(d)!=='open')o.toast(`${B.n}: ${B.lock}`);if(ms.bridge(d)==='pass'&&keyFor(d)&&o.onKey)o.onKey();return}}const m=e.target.closest('.wm-m,.dz,.ri');if(!m)return;const d=+m.dataset.d;
    if(d===sel)go(d);else select(d,lvl()>0)};
   vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',()=>{drag=null;el.classList.remove('drag')});vp.addEventListener('pointerleave',()=>tip.classList.remove('on'));
   vp.addEventListener('dblclick',e=>{const m=e.target.closest('.wm-m,.dz,.ri');if(m)go(+m.dataset.d)})};

@@ -14,11 +14,13 @@ export const DW_K0=.4;
 export const dwMaxPx=(vw=innerWidth,vh=innerHeight)=>vw<=700?Math.max(110,Math.min(180,vh*.22)):Math.max(120,Math.min(280,vh*.3));
 export function makeDistrictWindow(o){ // o: {el, G:()=>G, state:G=>..., hp:G=>0..1, prog:G=>0..1, on:()=>bool, fx:()=>..., onOpen(kind)}
  const el=o.el;let key='',ph=0,lastHit=0;
- const draw=(d,st)=>{const G=o.G(),boss=st!=='scenery',hp=o.hp(G);ph=phaseOf(hp);
+ // кусок 34: пока проход на границе не получен, игрок на карте ещё в прошлом районе. Окно показывает район, где он стоит (o.shown), а следующий — строкой «граница: … · нужен проход».
+ const dOf=G=>o.shown?o.shown(G):(G.district||1),pend=G=>o.shown&&dOf(G)!==(G.district||1)?(G.district||1):0,stOf=G=>pend(G)?'scenery':o.state(G);
+ const draw=(d,st)=>{const G=o.G(),boss=st!=='scenery',hp=o.hp(G),pd=pend(G);ph=phaseOf(hp);
   el.innerHTML=`<div class="dw-sc">${districtLayers(d).map((s,i)=>boss||i!==4?`<div class="dw-l" style="--z:${i}">${[0,1,2,3,4].map(k=>`<div class="dw-t${k%2?' m':''}">${s}</div>`).join('')}</div>`:'').join('')}</div><i class="dw-shade"></i>
    ${boss?`<i class="dw-lb t"></i><i class="dw-lb b"></i><div class="dw-boss" id="dw-boss">${bossSvg(d,{phase:ph})}</div><div class="dw-fxl" id="dw-fx"></div>`:''}
    <div class="dw-info">${crest(d-1,boss?'boss':'cur')}<div><small>РАЙОН ${d} ИЗ 12${boss?' · БОСС':''}</small><b>${esc(DIST[d-1][0])}</b>
-    ${boss?`<span class="dw-bn">${esc(DIST[d-1][3])}</span>`:`<span class="dw-pr">до босса <em id="dw-pr"></em></span>`}</div></div>
+    ${boss?`<span class="dw-bn">${esc(DIST[d-1][3])}</span>`:pd?`<span class="dw-pr">граница: ${esc(DIST[pd-1][0])} · нужен проход</span>`:`<span class="dw-pr">до босса <em id="dw-pr"></em></span>`}</div></div>
    ${boss?`<div class="dw-hp ${st==='finish'?'fin':''}"><i class="dw-hpf" id="dw-hpf"></i><i class="dw-seg" style="left:33.3%"></i><i class="dw-seg" style="left:66.6%"></i><em>${st==='finish'?'FINISH HIM — нужен разговор с ЛПР':'HP'}</em></div>`:''}
    <button class="dw-open" data-dw="open" title="${boss?'Смотреть арену':'Открыть карту'}">${boss?'Арена ⤢':'Карта ⤢'}</button>
    <button class="dw-ctl" data-dwc="fold" title="Свернуть окно района" aria-label="Свернуть окно района"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -26,11 +28,11 @@ export function makeDistrictWindow(o){ // o: {el, G:()=>G, state:G=>..., hp:G=>0
    <button class="dw-lip" data-dwc="lip"><svg class="dl-a" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="dl-n"></span></button>`;
   el.dataset.st=st};
  const kOf=()=>Math.max(.1,Math.min(1,o.k?o.k():DW_K0));
- const lip=()=>{const n=el.querySelector('.dl-n');if(!n)return;const G=o.G(),d=G.district||1,st=o.state(G),D=DIST[d-1],w=st!=='scenery'&&!!(o.later&&o.later());
-  const t=st==='scenery'?`${D[0]} · до босса ${Math.round(Math.min(1,o.prog(G))*100)}% · развернуть`:w?`БОСС ЖДЁТ: ${D[3]} · начать бой`:`Босс: ${D[3]} · развернуть`;
+ const lip=()=>{const n=el.querySelector('.dl-n');if(!n)return;const G=o.G(),d=dOf(G),st=stOf(G),D=DIST[d-1],pd=pend(G),w=st!=='scenery'&&!!(o.later&&o.later());
+  const t=pd?`${D[0]} · граница: ${DIST[pd-1][0]} ждёт проход · развернуть`:st==='scenery'?`${D[0]} · до босса ${Math.round(Math.min(1,o.prog(G))*100)}% · развернуть`:w?`БОСС ЖДЁТ: ${D[3]} · начать бой`:`Босс: ${D[3]} · развернуть`;
   if(n.textContent!==t)n.textContent=t;el.classList.toggle('wait',w)};
  const sync=()=>{const on=o.on();el.style.setProperty('--dwk',kOf().toFixed(3));el.classList.toggle('off',!on);el.classList.toggle('mini',on&&kOf()<.3);
-  if(!el.firstChild){const G=o.G();key=(G.district||1)+'|'+o.state(G);draw(G.district||1,o.state(G))}lip();if(!on){el.classList.toggle('boss',o.state(o.G())!=='scenery');return}const G=o.G(),d=G.district||1,st=o.state(G),k=d+'|'+st,hp=o.hp(G);
+  if(!el.firstChild){const G=o.G();key=dOf(G)+'|'+stOf(G);draw(dOf(G),stOf(G))}lip();if(!on){el.classList.toggle('boss',stOf(o.G())!=='scenery');return}const G=o.G(),d=dOf(G),st=stOf(G),k=d+'|'+st,hp=o.hp(G);
   if(k!==key||(st!=='scenery'&&phaseOf(hp)!==ph)){key=k;draw(d,st)}
   el.classList.toggle('boss',st!=='scenery');el.classList.toggle('fin',st==='finish');
   const f=el.querySelector('#dw-hpf');if(f)f.style.setProperty('--hp',hp);

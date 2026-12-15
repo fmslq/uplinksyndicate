@@ -10,6 +10,7 @@ import {hasArt,artUrl} from '../../art/overrides.js';
 import {splitAnim} from '../kit/fx.js';
 import {SYS,SYS_KEYS} from '../../story/systems.js';
 import {SHELF,PRE,preScene} from '../../story/shelves.js';
+import {briefScene} from '../../story/bosslore.js';
 import {npcSvg} from '../../art/people.js';
 import {lomSvg} from '../../art/base.js';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -18,8 +19,9 @@ const RM=typeof matchMedia!=='undefined'?matchMedia('(prefers-reduced-motion: re
 export const SCENES=[{key:'prologue',t:'Пролог',d:0},...DISTRICTS.flatMap(x=>[{key:'intro-'+x.d,t:'Заход',d:x.d},{key:'boss-'+x.d,t:'Босс',d:x.d},...(x.capture?[{key:'capture-'+x.d,t:'Захват',d:x.d}]:[])]),{key:'finale',t:'Финал',d:12},
  ...Object.keys(PRE).map(d=>({key:'pre-'+d,t:'Звонок изнутри '+d,g:'Звонки изнутри'})),
  ...SYS_KEYS.map(k=>({key:'sys-'+k,t:SYS[k].t,g:SYS[k].g})),
- ...Object.keys(SHELF).map(d=>({key:'shelf-'+d,t:'Полка '+d,g:'Чёрный Рынок'}))];
-const chap=key=>{const [k,n]=key.split('-'),d=+n;if(k==='prologue')return'ПРОЛОГ';if(k==='sys')return'СИСТЕМЫ · '+((SYS[n]||{}).g||'').toUpperCase();if(k==='shelf')return`ЧЁРНЫЙ РЫНОК · ПОЛКА ${d}`;if(k==='pre')return`РАЙОН ${d} · ЗВОНОК ИЗНУТРИ`;if(k==='finale')return'ФИНАЛ';const arc=ARCS.find(([a,b])=>d>=a&&d<=b);return`РАЙОН ${d} · ${DIST[d-1][0].toUpperCase()}${arc?` · ${arc[2]}`:''}`};
+ ...Object.keys(SHELF).map(d=>({key:'shelf-'+d,t:'Полка '+d,g:'Чёрный Рынок'})),
+  ...Array.from({length:12},(_,i)=>({key:'brief-'+(i+1),t:'Досье босса '+(i+1),g:'Досье боссов'}))];
+const chap=key=>{const [k,n]=key.split('-'),d=+n;if(k==='prologue')return'ПРОЛОГ';if(k==='sys')return'СИСТЕМЫ · '+((SYS[n]||{}).g||'').toUpperCase();if(k==='shelf')return`ЧЁРНЫЙ РЫНОК · ПОЛКА ${d}`;if(k==='pre')return`РАЙОН ${d} · ЗВОНОК ИЗНУТРИ`;if(k==='brief')return`РАЙОН ${d} · ДОСЬЕ БОССА`;if(k==='finale')return'ФИНАЛ';const arc=ARCS.find(([a,b])=>d>=a&&d<=b);return`РАЙОН ${d} · ${DIST[d-1][0].toUpperCase()}${arc?` · ${arc[2]}`:''}`};
 // панели сцены с фоном: bg = {k:'dist'|'city'|'garage'|'crt'|'wake', d}
 // Кусок 22: фон всегда = текущая локация. Сцены систем, полок и «звонков изнутри» с общим фоном города показываются на фоне района,
 // где сейчас игрок (curD задаёт makeStory через o.district). Гараж и экран Гудка — это база, они остаются.
@@ -34,6 +36,7 @@ export function panelsOf(key){const [k,n]=key.split('-'),d=+n,X=DISTRICTS[d-1];
  if(k==='sys')return SYS[n]?SYS[n].panels.map(p=>here({...p})):[];
  if(k==='shelf')return SHELF[d]?SHELF[d].map(p=>here({...p})):[];
  if(k==='pre')return preScene(d).map(p=>({...p,bg:{k:'dist',d,dark:1}})); // К24: один фон на всю сцену — без мерцания между окнами
+ if(k==='brief')return[...briefScene(d),...preScene(d)].map(p=>({...p,bg:{k:'dist',d,dark:1}}));   // кусок 34: досье босса + звонок изнутри
  return[]}
 const layersOf=bg=>bg.k==='dist'?districtLayers(bg.d):bg.k==='garage'||bg.k==='crt'?garageLayers():cityLayers(bg.k==='wake');
 const portrait=p=>p.who==='guide'?guideSvg(p.mood||'talking'):p.who==='boss'?`<div class="st-boss">${crest((p.d||1)-1,'boss')}</div>`:p.who==='caller'?caller():p.who==='lom'?lomSvg(p.mood||'welcome'):p.who==='npc'?npcSvg(p.pic,p.mood):'';
@@ -107,6 +110,6 @@ export function makeStory(o){ // o: {mount, save, persist, fx:()=>'full'|'off', 
 export function runStoryUiTests(){const o=[],t=(n,f)=>{try{o.push([n,!!f()])}catch(e){o.push([n+' ('+e.message+')',false])}};
  t('у каждой сцены журнала есть панели',()=>SCENES.every(s=>panelsOf(s.key).length>0));
  t('у каждой панели есть фон',()=>SCENES.every(s=>panelsOf(s.key).every(p=>p.bg&&p.bg.k)));
- t('сцены: пролог, 12 заходов, 12 боссов, 11 захватов, финал + звонки изнутри, системы, полки',()=>SCENES.length===1+12+12+11+1+11+SYS_KEYS.length+12);
+ t('сцены: пролог, 12 заходов, 12 боссов, 11 захватов, финал + звонки изнутри, системы, полки, досье боссов',()=>SCENES.length===1+12+12+11+1+11+SYS_KEYS.length+12+12);
  t('npc и Лом в сценах — с портретом и именем',()=>SCENES.every(s=>panelsOf(s.key).every(p=>(p.who!=='npc'&&p.who!=='lom')||(portrait(p).includes('<svg')&&whoName(p)))));
  return o}
