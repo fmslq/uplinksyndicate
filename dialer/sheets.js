@@ -14,18 +14,28 @@ const J=(st,k,d)=>{try{return JSON.parse(st.getItem(k)||"null")??d}catch(e){retu
 export class SheetsSync{
  // o: {table, cfg:()=>P.sheets, fileTab:()=>вкладка для файла, store, fetch, setTimeout, clearTimeout, now, isEditing(l,field), confirm, emit(type,data), busyLocal:()=>bool, kv}
  constructor(o){Object.assign(this,o);this.SQ=J(o.store,"pd2q",[]);this.SA=J(o.store,"pd2a",[]);this.busy=0;this.err="";this.T=0;this.blind=0;this.fail=0;this.msg=null;this.info=null;
-  this.syBusy=0;this.syOld=0;this.syLast=0;this.recSkip=null;this.revision=0}
+  this.syBusy=0;this.syOld=0;this.syLast=0;this.recSkip=null;this.revision=0;
+  // кусок 34: журнал статусов, которые мы отправили в таблицу (номер → {res, dt, at, tries}); хранится 72 часа. Нужен, чтобы пустое значение из таблицы не стирало статус у лида
+  this.W=J(o.store,"pd2w",{});const lim=this.now()-72*36e5;for(const k of Object.keys(this.W))if(!(this.W[k]&&this.W[k].at>lim))delete this.W[k];this.lastOk=0;this.lastErr=null}
+ wSave(){try{this.store.setItem("pd2w",JSON.stringify(this.W))}catch(e){}}
  sqSave(){try{this.store.setItem("pd2q",JSON.stringify(this.SQ))}catch(e){}}
  saSave(){try{this.store.setItem("pd2a",JSON.stringify(this.SA))}catch(e){}}
  get on(){const c=this.cfg();return !!(c.on&&c.url)}
  tabHint(){const t=this.table;return t.src?"sheet:"+t.src.id+":"+t.src.gid:this.fileTab()}
  state(){return{on:!!this.cfg().on,error:this.err,pending:this.SQ.length,rejected:this.badInfo?this.badInfo.size:0,skipped:this.fail,doc:this.info&&this.info.doc,tab:this.info&&this.info.tab,banner:this.msg}}
  changed(){this.emit('sourceStateChanged',this.state())}
+ // кусок 34: что сейчас не уходит в таблицу и почему (для окна диагностики и отчёта)
+ diag(){const bad=this.badInfo||new Map(),rej=this.SQ.filter(o=>bad.has(o)).map(o=>({phone:o.phone,biz:o.biz||'',res:(o.set&&o.set.Result)||'',why:bad.get(o).msg[0]})),at=x=>x?new Date(x).toLocaleString('ru'):'—';
+  return{on:this.on,pending:this.SQ.length,rejected:rej,sentLog:Object.keys(this.W).length,lastOk:this.lastOk,lastErr:this.lastErr,
+   report:['Очередь: '+this.SQ.length+' записей, не принимаются таблицей: '+rej.length,'Последняя успешная запись: '+at(this.lastOk),'Последняя ошибка: '+(this.lastErr?at(this.lastErr.at)+' · '+this.lastErr.msg:'нет'),'Состояние: '+(this.err||'нет ошибки'),'Ждут подтверждения таблицей: '+Object.keys(this.W).length,...rej.slice(0,15).map(x=>'— '+(x.biz||x.phone)+' · статус «'+x.res+'» · '+x.why)].join('\n')}}
+ // убрать из очереди записи, которые таблица отклоняет (локальные статусы у лидов остаются)
+ dropRejected(){const bad=this.badInfo||new Map(),n=this.SQ.filter(o=>bad.has(o)).length;this.SQ=this.SQ.filter(o=>!bad.has(o));if(this.badInfo)this.badInfo.clear();if(this.cool)this.cool.clear();this.err="";this.fail=0;this.msg=null;this.sqSave();this.changed();return n}
  // постановка в очередь изменений лида; withRes = отправить статус и дату
  sync(l,withRes){const c=this.cfg(),t=this.table;if(!c.on||!c.url||!l||!t.ph(l))return;const s={};
   if(withRes){s.Result=t.get(l,"Result");s["Date Engaged"]=t.get(l,"Date Engaged")}
   if(t.get(l,"Notes")!==l.n0)s.Notes=t.get(l,"Notes");if(t.get(l,"Callback?")!==l.c0)s["Callback?"]=t.get(l,"Callback?");
   if(!Object.keys(s).length)return;
+  if(withRes){const pk=phoneKey(t.ph(l)),prev=this.W[pk];if(s.Result&&String(s.Result).trim())this.W[pk]={res:s.Result,dt:s["Date Engaged"]||"",at:this.now(),tries:prev&&prev.res===s.Result?prev.tries:0};else delete this.W[pk];this.wSave()}
   const file=this.tabHint(),phone=t.ph(l),row=l.r||t.L.indexOf(l)+2,o=this.SQ.find(x=>x.file==file&&x.phone==phone&&x.row==row);
   if(o){Object.assign(o.set,s);if(this.cool)this.cool.delete(o);if(this.badInfo)this.badInfo.delete(o)}else this.SQ.push({file,phone,biz:t.get(l,"Business"),row,set:s,...(t.src?{sid:t.src.id,gid:t.src.gid}:{})});
   this.revision++;this.sqSave();this.pump();this.changed()}
@@ -38,10 +48,10 @@ export class SheetsSync{
   const cool=this.cool||(this.cool=new Map()),bad=this.badInfo||(this.badInfo=new Map());
   for(;;){const op=this.SQ.find(x=>!(cool.get(x)>this.now()));if(!op)break;const sent={...op,set:{...op.set}};
    try{const r=await this.post(sent);
-    if(r.ok&&!r.blind){this.info=r;cool.delete(op);bad.delete(op);for(const [k,v] of Object.entries(sent.set))if(op.set[k]===v)delete op.set[k];if(!Object.keys(op.set).length){const i=this.SQ.indexOf(op);if(i>=0)this.SQ.splice(i,1)}this.sqSave();this.err="";this.fail=0;if(this.msg)this.msg=null}
-    else if(r.perm||r.code=="validation"||/проверк\S* данных|data validation/i.test(String(r.err||""))){cool.set(op,this.now()+60000);bad.set(op,{err:r.code||'ошибка',msg:human(r,op)});continue}
-    else{this.err=r.code=="secret"?"secret":(r.err||"ошибка");this.msg=[...human(r,op),"tr"];glob=1;break}}
-   catch(e){this.err="нет связи";glob=1;break}
+    if(r.ok&&!r.blind){this.info=r;this.lastOk=this.now();cool.delete(op);bad.delete(op);for(const [k,v] of Object.entries(sent.set))if(op.set[k]===v)delete op.set[k];if(!Object.keys(op.set).length){const i=this.SQ.indexOf(op);if(i>=0)this.SQ.splice(i,1)}this.sqSave();this.err="";this.fail=0;if(this.msg)this.msg=null}
+    else if(r.perm||r.code=="validation"||/проверк\S* данных|data validation/i.test(String(r.err||""))){cool.set(op,this.now()+60000);bad.set(op,{err:r.code||'ошибка',msg:human(r,op)});this.lastErr={at:this.now(),msg:human(r,op)[0]};continue}
+    else{this.err=r.code=="secret"?"secret":(r.err||"ошибка");this.msg=[...human(r,op),"tr"];this.lastErr={at:this.now(),msg:human(r,op)[0]};glob=1;break}}
+   catch(e){this.err="нет связи";this.lastErr={at:this.now(),msg:"Нет связи с Google"};glob=1;break}
    this.changed()}
   for(const o of [...bad.keys()])if(!this.SQ.includes(o)){bad.delete(o);cool.delete(o)}
   if(bad.size&&!glob){const [,b]=[...bad][0];this.err=b.err;this.fail=1;this.msg=b.msg}
@@ -64,7 +74,8 @@ export class SheetsSync{
   for(const x of rows){const a=by[x.p];if(!a)continue;
    const i=a.includes(x.r-2)&&!used.has(x.r-2)?x.r-2:a.find(j=>!used.has(j));if(i==null)continue;used.add(i);
    const l=t.L[i];let ch=0;
-   if(x.res!==null&&x.res!==undefined){const nv=x.res.trim().toLowerCase()=="not called"?"":x.res,old=t.res(l);
+   if(x.res!==null&&x.res!==undefined){let nv=x.res.trim().toLowerCase()=="not called"?"":x.res;const old=t.res(l),w=this.W[x.p];
+    if(w){const mine=String(w.res).trim().toLowerCase();if(nv.trim().toLowerCase()===mine||nv.trim()!==""){delete this.W[x.p]}else if(w.tries<5){w.tries++;nv=old;this.sync(l,1)}else delete this.W[x.p]}   // пустое значение не стирает отправленный статус
     if(nv.trim()!==old.trim()){t.put(l,"Result",nv);ch=1}
     if(x.dt!=null&&(x.dt===""||/^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2} [AP]M( [A-Z]{2,5})?)?$/.test(x.dt))&&x.dt!==t.get(l,"Date Engaged")){if(t.put(l,"Date Engaged",x.dt))ch=1}}
    if(x.nt!=null&&this.mergeField(l,"Notes",x.nt,"n0"))ch=1;
@@ -89,13 +100,18 @@ export class SheetsSync{
    if(!this.confirm("В таблице пропало "+removed.length+" из "+withPh+" лидов. Убрать их из игры? Они сохранятся в архиве (вкладка Deleted Power Dialer Leads).")){this.recSkip=sig;return 0}}
   const oN=oldH.findIndex(x=>x.trim().toLowerCase()=="notes"),oC=oldH.findIndex(x=>x.trim().toLowerCase()=="callback?");
   t.h=newH.slice();t.ixc={};const nI=t.ix("Notes"),cI=t.ix("Callback?");let upd=0;const nl=[];
+  const rI=newH.findIndex(x=>x.trim().toLowerCase()=="result"),dI=newH.findIndex(x=>x.trim().toLowerCase()=="date engaged"),relist=[];
   rows.forEach((x,k)=>{let v=x.v,m=p.match[k]>=0?t.L[p.match[k]]:null;
-   if(m){const prot=this.isEditing(m);if(prot){v=v.slice();if(nI>=0&&oN>=0)v[nI]=m.v[oN]||"";if(cI>=0&&oC>=0)v[cI]=m.v[oC]||""}
+   if(m){const prot=this.isEditing(m);
+    // кусок 34: защита статуса. Мы его отправляли, а в таблице он пустой — запись потерялась: оставляем локальный статус и отправляем ещё раз (до 5 раз). Другое непустое значение в таблице — ручная правка, она главнее.
+    if(rI>=0&&pI>=0){const pk=phoneKey(v[pI]),w=this.W[pk];if(w){const rem=String(v[rI]||"").trim().toLowerCase(),mine=String(w.res).trim().toLowerCase();
+     if(rem===mine){delete this.W[pk]}else if(rem===""||rem==="not called"){if(w.tries<5){w.tries++;v=v.slice();v[rI]=w.res;if(dI>=0&&w.dt)v[dI]=w.dt;relist.push(m)}else delete this.W[pk]}else delete this.W[pk]}}if(prot){v=v.slice();if(nI>=0&&oN>=0)v[nI]=m.v[oN]||"";if(cI>=0&&oC>=0)v[cI]=m.v[oC]||""}
     if(m.v.join("\u0001")!==v.join("\u0001"))upd++;
     m.v=v;m.r=x.r;delete m.zc;if(!prot){m.n0=nI>=0?v[nI]:"";m.c0=cI>=0?v[cI]:""}}
    else m={v,s:0,r:x.r,n0:nI>=0?v[nI]:"",c0:cI>=0?v[cI]:""};
    nl.push(m)});
   t.L=nl;this.emit('leadsReplaced',{keep:new Set(nl)});
+  if(relist.length){this.wSave();relist.forEach(l=>this.sync(l,1));this.emit('toast','Таблица не сохранила статусов: '+relist.length+'. Статусы остались у лидов, отправляю в таблицу ещё раз')}else this.wSave();
   if(removed.length){const at=new Date(this.now()).toISOString();
    if(this.kv)this.kv("get","del").then(a=>this.kv("put","del",(a||[]).concat(removed.map(l=>({at,tab:t.name,head:oldH,v:l.v}))).slice(-5000))).catch(()=>{});
    this.SA.push({sid:t.src.id,gid:t.src.gid,at,head:oldH,rows:removed.map(l=>l.v)});this.saSave();this.sendArch()}
