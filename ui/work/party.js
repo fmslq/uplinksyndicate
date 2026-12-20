@@ -1,39 +1,47 @@
-// Кусок 34: праздник на каждую сотню звонков за игровой день. Чем больше сотен за день, тем он длиннее и жарче.
-// Уровень = сколько сотен сделано (1, 2, 3 и больше). Конфетти на canvas поверх экрана, не мешает кликам и звонкам.
-// Уважает: S.fx==='off' (только баннер и звук), prefers-reduced-motion (спокойный баннер без движения), скрытую вкладку.
-export const partyLevel=n=>Math.max(1,Math.floor((n||0)/100));
-// длительность праздника, мс: 5,2 с на первой сотне, дальше +1,5 с за каждую (потолок — 4 уровня)
-export const partyMs=lvl=>5200+1500*(Math.min(Math.max(1,lvl),4)-1);
-export const partyCount=lvl=>Math.min(520,150+90*(Math.max(1,lvl)-1));
-const TITLE=['СОТНЯ','ДВЕ СОТНИ','ТРИ СОТНИ'],SUB=['Сто звонков за смену. Дальше — только жарче.','Две сотни. Линия раскалена докрасна.','Три сотни. Гудок молчит от уважения.','Это уже не смена, а праздник. Гудок в восторге.'];
-export const partyText=lvl=>({t:TITLE[lvl-1]||lvl+' СОТЕН',s:SUB[Math.min(lvl,4)-1]});
+// Праздники на 25 (спринт), 100 (сотня ×3) и 200+ (двойная сотня+ — ещё жарче).
+// Конфетти и салюты на canvas поверх экрана, не мешает кликам. Уважает S.fx==='off', prefers-reduced-motion, скрытую вкладку.
+export const partyKind=n=>n>0&&n%200===0?'double':n>0&&n%100===0?'hundred':'sprint';
+export const partyLevel=n=>n>0&&n%200===0?Math.min(4,2+Math.floor(n/200)):n>0&&n%100===0?Math.min(4,1+Math.floor(n/100)):1;
+export const partyMs=lvl=>lvl<=1?3400:lvl===2?6800:lvl===3?8600:9800;
+export const partyMsFor=n=>{const k=partyKind(n);return k==='sprint'?3400:k==='hundred'?6800:9200};
+export const partyCount=lvl=>lvl<=1?180:lvl===2?520:lvl===3?780:980;
+export const partyTextFor=n=>{const k=partyKind(n);
+ if(k==='sprint')return{t:'СПРИНТ '+n,s:'Ещё двадцать пять подряд. Держи темп.'};
+ if(k==='hundred'){const h=Math.floor(n/100);return{t:h===1?'СОТНЯ':h+' СОТЕН',s:h===1?'Сто звонков за смену. Это уже серьёзная линия.':'Линия раскалена до предела.'}}
+ const h=Math.floor(n/100);return{t:h===2?'ДВЕ СОТНИ':h+' СОТЕН',s:'Безумный темп. Весь город слышит тебя.'}};
+export const partyText=lvl=>({t:['СПРИНТ','СОТНЯ','ДВЕ СОТНИ','ЛЕГЕНДА'][Math.min(4,Math.max(1,lvl))-1],s:['Двадцать пять подряд.','Сто звонков за смену. Дальше — только жарче.','Две сотни. Линия раскалена докрасна.','Это уже не смена, а легенда.'][Math.min(4,Math.max(1,lvl))-1]});
 const COLS=['#ffd84a','#ff5a1f','#39ff14','#3ad7ff','#ff2bd6','#ffffff','#ffb020'];
 export function makeParty({sfx=()=>{},fx=()=>'full',mount=document.body}){
- let cv=null,raf=0,banner=null,endT=0;
+ let cv=null,raf=0,banner=null,endT=0,doneCb=null;
+ const finish=()=>{const cb=doneCb;doneCb=null;cancelAnimationFrame(raf);raf=0;clearTimeout(endT);if(cv){cv.remove();cv=null}if(banner){banner.remove();banner=null}cb&&cb()};
+ const stop=()=>{doneCb=null;cancelAnimationFrame(raf);raf=0;clearTimeout(endT);if(cv){cv.remove();cv=null}if(banner){banner.remove();banner=null}};
  const reduce=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- const stop=()=>{cancelAnimationFrame(raf);raf=0;clearTimeout(endT);if(cv){cv.remove();cv=null}if(banner){banner.remove();banner=null}};
- const play=n=>{stop();const lvl=partyLevel(n),T=partyText(lvl),D=partyMs(lvl),quiet=fx()==='off'||reduce()||document.hidden;
-  sfx('party'+Math.min(3,lvl));
-  banner=document.createElement('div');banner.className='pty-ban l'+Math.min(4,lvl)+(quiet?' quiet':'');banner.setAttribute('role','status');
+ const play=(n,onDone)=>{stop();doneCb=onDone||null;const k=partyKind(n),lvl=k==='sprint'?1:k==='hundred'?2:3,T=partyTextFor(n),D=partyMsFor(n),quiet=fx()==='off'||reduce()||document.hidden;
+  sfx(k==='sprint'?'levelup':k==='hundred'?'party2':'party3');
+  banner=document.createElement('div');banner.className='pty-ban l'+lvl+(k==='double'?' dbl':k==='sprint'?' spr':'')+(quiet?' quiet':'');banner.setAttribute('role','status');
   banner.innerHTML=`<b>${n}</b><strong>${T.t}</strong><span>${T.s}</span>`;banner.style.setProperty('--d',D+'ms');mount.appendChild(banner);
-  const b=banner;endT=setTimeout(()=>{if(banner===b){stop()}},quiet?Math.min(D,3500):D+300);
+  const b=banner;endT=setTimeout(()=>{if(banner===b)finish()},quiet?Math.min(D,2400):D+260);
   if(quiet)return;
   cv=document.createElement('canvas');cv.className='pty-cv';cv.setAttribute('aria-hidden','true');mount.appendChild(cv);
-  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr,g=cv.getContext('2d');if(!g){stop();return}
-  const P=[],cap=partyCount(lvl);let t0=performance.now(),last=t0,wave=0,fw=0;
-  const shot=(x,y,ang,spread,k,sp)=>{for(let i=0;i<k&&P.length<cap*2;i++){const a=ang+(Math.random()-.5)*spread,v=sp*(.55+Math.random()*.7)*dpr;P.push({x:x*dpr,y:y*dpr,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:(5+Math.random()*7)*dpr,h:(3+Math.random()*5)*dpr,r:Math.random()*6.28,vr:(Math.random()-.5)*14,c:COLS[Math.random()*COLS.length|0],life:2.2+Math.random()*1.6,t:0,fl:Math.random()*6.28})}};
-  const spark=(x,y)=>{const c=COLS[Math.random()*COLS.length|0],k=26+8*lvl;for(let i=0;i<k;i++){const a=i/k*6.28,v=(160+Math.random()*120)*dpr;P.push({x:x*dpr,y:y*dpr,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:3*dpr,h:3*dpr,r:0,vr:0,c,life:.9+Math.random()*.5,t:0,fl:0,s:1})}};
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr,g=cv.getContext('2d');if(!g){finish();return}
+  const P=[],cap=partyCount(lvl),wavesMax=k==='sprint'?4:k==='hundred'?10:15,fwMax=k==='sprint'?4:k==='hundred'?16:26;
+  let t0=performance.now(),last=t0,wave=0,fw=0,flash=k==='sprint'?0:k==='hundred'?.45:.65;
+  const shot=(x,y,ang,spread,cnt,sp)=>{for(let i=0;i<cnt&&P.length<cap*2;i++){const a=ang+(Math.random()-.5)*spread,v=sp*(.55+Math.random()*.7)*dpr;P.push({x:x*dpr,y:y*dpr,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:(5+Math.random()*8)*dpr,h:(3+Math.random()*6)*dpr,r:Math.random()*6.28,vr:(Math.random()-.5)*15,c:COLS[Math.random()*COLS.length|0],life:2.1+Math.random()*1.8,t:0,fl:Math.random()*6.28})}};
+  const spark=(x,y)=>{const c=COLS[Math.random()*COLS.length|0],cnt=k==='sprint'?22:k==='hundred'?36:48;for(let i=0;i<cnt;i++){const a=i/cnt*6.28,v=(170+Math.random()*190)*dpr;P.push({x:x*dpr,y:y*dpr,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:3.4*dpr,h:3.4*dpr,r:0,vr:0,c,life:.95+Math.random()*.6,t:0,fl:0,s:1})}};
   const frame=now=>{const dt=Math.min(.05,(now-last)/1000),el=now-t0;last=now;
-   if(el<D-900){ // залпы из нижних углов: по уровню — больше залпов; сверху идёт дождь
-    if(el>wave*650&&wave<4+2*lvl){wave++;const k=Math.round(cap/(5+lvl));shot(0,innerHeight,-1.05,.7,k,900+120*lvl);shot(innerWidth,innerHeight,-2.09,.7,k,900+120*lvl)}
-    if(lvl>=2&&Math.random()<.5)shot(Math.random()*innerWidth,-10,1.57,.5,2+lvl,260);
-    if(lvl>=2&&el>fw*720&&fw<12){fw++;spark(innerWidth*(.15+Math.random()*.7),innerHeight*(.15+Math.random()*.4))}}
+   if(el<D-700){
+    const gap=k==='sprint'?560:k==='hundred'?420:330;
+    if(el>wave*gap&&wave<wavesMax){wave++;const cnt=Math.round(cap/(wavesMax*.7));shot(0,innerHeight,-1.02,.72,cnt,900+140*lvl);shot(innerWidth,innerHeight,-2.12,.72,cnt,900+140*lvl);if(k==='double')shot(innerWidth/2,innerHeight,-1.57,.9,Math.round(cnt*.7),1150)}
+    if(lvl>=2&&Math.random()<.72)shot(Math.random()*innerWidth,-10,1.57,.55,3+lvl,290);
+    const fwg=k==='sprint'?650:k==='hundred'?360:240;
+    if(el>fw*fwg&&fw<fwMax){fw++;spark(innerWidth*(.1+Math.random()*.8),innerHeight*(.12+Math.random()*.48))}}
    g.clearRect(0,0,W,H);
+   if(flash>0){g.fillStyle=`rgba(255,230,140,${flash.toFixed(3)})`;g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*1.4)}
    for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;if(p.t>p.life||p.y>H+40){P.splice(i,1);continue}
-    p.vy+=(p.s?260:620)*dpr*dt;p.vx*=1-(p.s?1.4:.9)*dt;p.vy*=1-(p.s?.6:.5)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+    p.vy+=(p.s?260:620)*dpr*dt;p.vx*=1-(p.s?1.3:.9)*dt;p.vy*=1-(p.s?.6:.5)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
     const a=Math.max(0,Math.min(1,(p.life-p.t)/.5));g.globalAlpha=a;g.fillStyle=p.c;
     if(p.s){g.fillRect(p.x,p.y,p.w,p.h)}else{g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(1,Math.cos(p.t*9+p.fl));g.fillRect(-p.w/2,-p.h/2,p.w,p.h);g.restore()}}
    g.globalAlpha=1;
-   if(el<D&&cv)raf=requestAnimationFrame(frame);else stop()};
+   if(el<D&&cv)raf=requestAnimationFrame(frame);else finish()};
   raf=requestAnimationFrame(frame)};
  return{play,stop,isOn:()=>!!banner}}

@@ -60,23 +60,21 @@
 .ug-empty{fill:rgba(255,255,255,.015);stroke:#33404a;stroke-width:1.6;stroke-dasharray:6 6}.ug-slot:hover .ug-empty{stroke:#39ff14}
 .ug-plus{font:300 34px var(--ct-text);fill:#4a5a66}.ug-slot:hover .ug-plus{fill:#39ff14}
 .ug-bn{font:600 12px var(--ct-text);fill:#c9d2cc}.ug-bn.dim{fill:#5f6d78;font-size:11px}
-.ug-man .desk{fill:#3a2c1e}.ug-man .ph{fill:#111}.ug-man .sh{fill:#2c4a5a}.ug-man .hd{fill:#d9b28c}.ug-man .hs{fill:none;stroke:#111;stroke-width:1.6}.ug-man .ear{fill:#111}
+.ug-man .desk{fill:#3a2c1e}.ug-man .ph{fill:#111}.ug-man .sh{fill:var(--sr,#2c4a5a)}.ug-man .hd{fill:var(--sk,#ecd0b4)}.ug-man .hs{fill:none;stroke:#111;stroke-width:1.6}.ug-man .ear{fill:#111}
 .ug-man.dv .sh{fill:color-mix(in srgb,var(--dc) 45%,#1c2a33)}.ug-man .halo{fill:var(--dc);opacity:.22;animation:ug-halo 2.6s ease-in-out infinite}
 .ug-man .lv rect{fill:#ffc400}
 .ug-man .bd{animation:ug-bob 2.4s ease-in-out infinite;animation-delay:var(--dl,0s);transform-box:fill-box;transform-origin:50% 100%}
 @keyframes ug-bob{0%,100%{transform:translateY(0)}40%{transform:translateY(-1.2px) rotate(-2deg)}70%{transform:translateY(.4px) rotate(1.5deg)}}
 @keyframes ug-halo{50%{opacity:.4}}
 .ug-man.walk .desk,.ug-man.walk .ph{display:none}
-/* Один декоративный обходчик: лифт, здание, пауза, обратный путь. */
-.ug-actor{pointer-events:none;transform:translate(var(--ax),var(--top));animation:ug-route 64s linear infinite}
-@keyframes ug-route{0%,10%{transform:translate(var(--ax),var(--top));opacity:1}20%{transform:translate(var(--ax),var(--floor));opacity:1}30%{transform:translate(var(--dest),var(--floor));opacity:1}32%,58%{transform:translate(var(--dest),var(--floor));opacity:0}60%{transform:translate(var(--dest),var(--floor));opacity:1}70%,75%{transform:translate(var(--ax),var(--floor));opacity:1}85%,100%{transform:translate(var(--ax),var(--top));opacity:1}}
+.ug-man.walk .bd{animation:ug-bob .45s ease-in-out infinite}
+.ug-lift{transition:none}
 .ug-seat{fill:none;stroke:#3a4650;stroke-width:1.2;stroke-dasharray:2 2}
 .ug-led{animation:ug-blink 1.7s steps(2) infinite;animation-delay:var(--dl,0s)}@keyframes ug-blink{50%{opacity:.25}}
 .ug-lamp{animation:ug-flick 4s ease-in-out infinite;animation-delay:var(--dl,0s)}@keyframes ug-flick{0%,100%{opacity:1}47%{opacity:1}50%{opacity:.4}53%{opacity:1}}
 .ug-core{animation:ug-core 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes ug-core{50%{transform:scale(1.35);opacity:.7}}
 .ug-glow{animation:ug-glow 5s ease-in-out infinite}@keyframes ug-glow{50%{opacity:.7}}
 .ug-win{opacity:.75}
-.ug-lift{animation:ug-lift 64s linear infinite}@keyframes ug-lift{0%,10%{transform:translateY(0)}20%,75%{transform:translateY(var(--lift))}85%,100%{transform:translateY(0)}}
 .ug-lock{cursor:default}.ug-lock.can{cursor:pointer}.ug-lock.can:hover rect:first-child{opacity:.6}.ug-lock.sel rect:first-child{stroke:#39ff14;stroke-width:2}
 .ug-lt{font:400 20px var(--ct-display);fill:#6b7680;letter-spacing:.2em}.ug-lock.can .ug-lt{fill:#ffc400}.ug-ls{font:500 13px var(--ct-text);fill:#7d8a95}
 .ug.still *{animation:none!important;transition:none!important}

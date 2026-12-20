@@ -204,8 +204,8 @@ export function startWork(root,{save,au,demo=null}={}){
   const music=(m==='auto'||m==='soundtrack'||m==='folder')&&MUS.lib;au.setFlags({hum:m==='hum'||((m==='auto'||m==='soundtrack')&&!MUS.lib)});au.hum(au.flags.hum&&(S.music??.3)>0);
   if(music){MUS.setCtx(musCtx());if(!MUS.playing){MUS.start();MUS.playing=1}}else if(MUS.lib&&MUS.decks.length){MUS.decks.forEach(k=>{try{k.a.pause()}catch(e){}});MUS.playing=0}};
  if(!demo){const re=async()=>{removeEventListener('pointerdown',re);removeEventListener('keydown',re);if(S.musicDir&&bgMode()!=='hum'&&bgMode()!=='off')await musLoad('re');bgApply()};addEventListener('pointerdown',re);addEventListener('keydown',re)}
- const DW=makeDistrictWindow({el:$('#dwin'),G:()=>ses.G,shown:G=>needKey(save,G)&&G.district>1?G.district-1:G.district,state:bossState,hp:bossHp,prog:G=>G.dxp/(districtThr(G.district)*(1-C.bossPhaseShare)),on:()=>S.dwin!==false,fx:()=>S.fx||'full',
-  k:()=>S.dwinH!=null?S.dwinH/100:DW_K0,setK:(k,sv)=>{S.dwinH=Math.round(k*100);if(sv){persistGame();layout&&layout()}},setOn:on=>{S.dwin=on;persistGame();layout&&layout();if(on&&laterOn(ses.G))setTimeout(()=>bossNow(),450)},later:()=>laterOn(ses.G),onLater:()=>READY.start(ses.G.district),
+ const DW=makeDistrictWindow({el:$('#dwin'),G:()=>ses.G,shown:G=>(save.map&&save.map.pos>=1&&save.map.pos<=G.district)?save.map.pos:(needKey(save,G)&&G.district>1?G.district-1:G.district),state:bossState,hp:bossHp,prog:G=>G.dxp/(districtThr(G.district)*(1-C.bossPhaseShare)),on:()=>S.dwin!==false,fx:()=>S.fx||'full',sfx:n=>SFX.snd&&SFX.snd(n),
+  k:()=>S.dwinH!=null?S.dwinH/100:DW_K0,setK:(k,sv)=>{S.dwinH=Math.round(k*100);if(sv){persistGame();layout&&layout()}},setOn:on=>{S.dwin=on;persistGame();layout&&layout()},later:()=>laterOn(ses.G),onLater:()=>READY.start(ses.G.district),
   onOpen:k=>k==='arena'?ARENA.open(ses.G.district||1):MAP.open()});
  // босс (просьба пользователя): интро на весь экран ~7 с, потом арена закрывается сама и бой идёт на рабочем экране — в окне района, дайлер под рукой.
  // Любая клавиша/клик в интро закрывает его раньше. Полную арену можно открыть кликом по окну района.
@@ -332,7 +332,7 @@ export function startWork(root,{save,au,demo=null}={}){
    ${L.prep?`<div class="wk-prep"><h4>Подготовка</h4>${esc(L.prep)}</div>`:''}
    <div class="wk-lbl">ЗАМЕТКИ <kbd>N</kbd></div><textarea class="wk-notes" id="wk-notes" placeholder="Заметки (N)">${esc(L.notes)}</textarea>
    <div class="wk-row2"><div><div class="wk-lbl">КОГДА ПЕРЕЗВОНИТЬ</div>${FU.field(L)}</div></div>
-   <div class="wk-next">${v.next?'Дальше: '+esc(v.next)+' · ':''}осталось ${v.remaining}</div>`;
+   <div class="wk-next">${v.next?'Дальше: '+esc(v.next):''}</div>`;
   $('#wk-notes').oninput=e=>d.setNotes(e.target.value);FU.chip();
   $('#b-dial').onclick=()=>act('dial');{const te=$('#b-tend');if(te)te.onclick=()=>act('hangup')}dialUi(v);markStatus(L.resultIndex)};
  const dialUi=(v=d.view())=>{const b=$('#b-dial');if(!b)return;const on=v.calling||(d.call&&d.call.ended==null);
@@ -362,8 +362,8 @@ export function startWork(root,{save,au,demo=null}={}){
    +(v.saved?`<span class="wk-led ok"><i></i><span class="txt">Копия ${new Date(v.saved).toLocaleTimeString('ru')}</span></span>`:'')
    +`<span class="wk-led ${zl[0]}" title="Звонки через встроенный Zoom: проверки работают"><i></i><span class="txt">${zl[1]}</span></span>`};
  // темп: 5 ступеней цвета и эффектов — чем выше темп, тем горячее (просьба пользователя)
- const TT=[[0,'cold','ХОЛОДНО'],[25,'warm','РАЗГОН'],[35,'hot','ГОРЯЧО'],[50,'fire','ОГОНЬ'],[70,'inferno','ПЕКЛО']];
- const tempoUi=()=>{const t=d.tempo(),el=$('#tempo');if(!t.show){el.className='wk-tempo';el.innerHTML='';return}const k=TT.filter(x=>t.rate>=x[0]).pop();const q=Math.min(1,t.rate/90);
+ const TT=[[0,'cold','ХОЛОДНО'],[25,'warm','РАЗГОН'],[35,'hot','ГОРЯЧО'],[50,'fire','ОГОНЬ'],[70,'inferno','ПЕКЛО'],[100,'over','СВЕРХЗВУК'],[120,'nova','СВЕРХНОВАЯ'],[140,'god','АБСОЛЮТ']];
+ const tempoUi=()=>{const t=d.tempo(),el=$('#tempo');if(!t.show){el.className='wk-tempo';el.innerHTML='';return}const k=TT.filter(x=>t.rate>=x[0]).pop();const q=Math.min(1,t.rate/150);
   el.className='wk-tempo on t-'+k[1];el.style.setProperty('--q',q.toFixed(2));el.title='Темп: звонков в час за последние 15 минут';el.innerHTML=`<i class="tb"><i style="width:${Math.round(q*100)}%"></i></i><span class="tn"><b>${t.rate}</b> зв/ч</span><span class="tl">${k[2]}</span><b class="sr" title="Ранг стиля: темп за 15 минут и разговоры с владельцем">${AX.style(t,ses.G)}</b>`};
  const banner=()=>{const z=d.zoom,b=$('#bn-app');let t='';if(tester){b.classList.remove('on');return}
   if(!demo&&!z.enabled)t=location.protocol!=='https:'?'Страница открыта не по https: встроенный Zoom недоступен, звонки через приложение. Проверки по Zoom выключены.':'Встроенный Zoom выключен в Настройках: звонки через приложение. Проверки по Zoom (серия, встречи, бонус) выключены.';
@@ -399,8 +399,8 @@ export function startWork(root,{save,au,demo=null}={}){
   chOpen=true;showChoice({d:dd,save,G:ses.G,persist:persistGame,toast:(m,k)=>toast(m,k),sfx:n=>SFX.snd&&SFX.snd(n)}).then(()=>{chOpen=false})},4000);
  // события района (beats): при пересечении 25/50/65/75% района — одна реплика; если перескочили несколько — только последняя
  // J3: упрёки за простой (ui/work/nag.js): пауза без звонка, или днём/вечером 5+ минут без звонков. Висят, пока не сменит следующий.
- let nagI=0,lastAct=Date.now();const NAGX=makeNag({now,fmt:mmss,quiet:makeQuiet(()=>BASE.isOpen()||(MAP.isOpen&&MAP.isOpen())?'world':ov.classList.contains('open')&&ov.dataset.k==='pick'?'picker':null),sfx:n=>SFX.snd&&SFX.snd(n),state:()=>({paused:!!d.paused,onCall:!!(d.calling||(d.call&&d.call.ended==null)),pauseAt:d.pauseAt||now(),lastAct:Math.max(lastAct,ses.G.last||0)})});
- setInterval(()=>{if(!demo||save.nagTest)NAGX.tick()},1000);const nag=()=>{};
+ let nagI=0,lastAct=Date.now();const NAGX=makeNag({now,fmt:mmss,quiet:makeQuiet(()=>BASE.isOpen()||UNDER.isOpen()||(MAP.isOpen&&MAP.isOpen())?'world':ov.classList.contains('open')&&ov.dataset.k==='pick'?'picker':null),sfx:n=>SFX.snd&&SFX.snd(n),state:()=>({paused:!!d.paused,onCall:!!(d.calling||(d.call&&d.call.ended==null)),pauseAt:d.pauseAt||now(),lastAct:Math.max(lastAct,ses.G.last||0)})});
+ setInterval(()=>{if(!demo||save.nagTest)NAGX.tick()},400);const nag=()=>{};
  let bPh=0,sbMax=0,bAmbN=-1;const beats=()=>{const G=ses.G,dd=G.district||1,B=BEATS[dd-1],st=save.story;if(!B||!st||!st.seen||(save.meta&&save.meta.captured&&save.meta.captured[dd]))return;
   const f=G.dxp/districtThr(dd);let hit=null;for(const k of ['boss','rumor','clue','council','lom','call']){if(k==='clue'&&!CLUES[dd])continue;const id='b-'+dd+'-'+k;if(f>=BEAT_AT[k]&&!st.seen[id]){st.seen[id]=Date.now();hit=k}}
   if(hit){persistGame();const v=hit==='clue'?CLUES[dd]:hit==='boss'?TEASE[dd-1]:B[hit];COMMS.say(hit==='clue'?{who:'guide',mood:'worried',text:'Обрывок той ночи · '+v.n+'. '+v.t}:hit==='rumor'||hit==='boss'?{who:'local',name:v.name,text:v.text}:hit==='call'?(v.guide?{who:'guide',mood:'worried',text:v.text}:{who:'local',name:'Входящий · '+v.name,text:v.text}):hit==='lom'?{who:'lom',text:v}:{who:'council',text:v})}
@@ -420,11 +420,11 @@ export function startWork(root,{save,au,demo=null}={}){
   glow(w);pipsUi(w);if(prevMult==null||w.mult<prevMult)prevMult=w.mult;if(w.streak>=8)sbMax=w.streak;if(!w.streak){if(sbMax>=8)COMMS.say({who:'guide',mood:'neutral',text:pick(LINES.streakBreak)},'sb',600000);sbMax=0;prevStreak=0}beats();
   if(!RF.hold()||shown.x==null||G.lifeXp<shown.x)roll('x',$('#r-x'),Math.round(G.lifeXp),v=>v.toLocaleString('ru')+' XP');if(!mLock){if(!RF.hold()||shown.m==null||G.money<shown.m)roll('m',$('#r-m'),Math.round(G.money),money)}else shown.m=Math.round(G.money);sprUi();AX.render();DW.sync();if(MUS.lib&&MUS.playing)MUS.setCtx(musCtx());CC.badge&&CC.badge();$('#r-debt').textContent=w.debt?`долг −${w.debt} XP`:'';
   const thr=districtThr(G.district),dd=C.districts[G.district-1];$('#dist-l').textContent=`${G.district}. ${dd[1]}`+(needKey(save,G)?' · нужен проход':'');$('#dist-b').style.width=Math.min(100,G.dxp/thr*100)+'%';
-  {const pw=powerOf(d.ses.tot),dy=$('#day');dy.innerHTML=`<i class="wk-bulb p${pw}" title="Свет на базе: ${['выключен — нет звонков','тусклый','горит','ярко','сияет'][pw]}"></i>сегодня ${d.ses.tot} · ${AX.dayLine(((save.days||{})[dayKey(t)]||{n:0}).n)}`;if(pw!==hudPw){if(hudPw===0&&pw===1)toast('На базе загорелся свет');hudPw=pw}}
+  {const dn=((save.days||{})[dayKey(t)]||{n:0}).n;d.syncCount(dn);const pw=powerOf(dn),dy=$('#day');dy.innerHTML=`<i class="wk-bulb p${pw}" title="Свет на базе: ${['выключен — нет звонков','тусклый','горит','ярко','сияет'][pw]}"></i>сегодня ${dn} · ${AX.dayLine(dn)}`;if(pw!==hudPw){if(hudPw===0&&pw===1)toast('На базе загорелся свет');hudPw=pw}}
   if(d.paused){const ps=(t-d.pauseAt)/1000;$('#pause-t').textContent=mmss(ps);nag(ps)}
   if(on){dialUi();const p=$('#oscp');if(p){let s='M0 11';for(let x=0;x<=54;x+=3)s+=` L${x} ${11+Math.sin(x/4+t/90)*(d.call&&zp.calls.get(d.call.id)&&zp.calls.get(d.call.id).connected?7:2.5)}`;p.setAttribute('d',s)}}};
  // ---------- статусы ----------
- const adWait=meta=>Math.max((meta.milestone&&meta.milestone.kind=='hundred')?2800:meta.win?1000:0,AX.wait());   // автонабор ждёт рулетку Шума
+ const adWait=meta=>Math.max(meta.milestone?9600:meta.win?1000:0,AX.wait());   // автонабор ждёт праздник 25/100/200, рулетку и выбор перка
  const doStatus=(k,late=false,manualWin=false)=>{RF.press(document.querySelector(`[data-st="${k}"]`));clearTimeout(waitT);pendingLate=late;pendingManual=manualWin;const r=d.setStatus(k,adWait,{late,manualWin});pendingLate=null;pendingManual=false;if(!r)return;
   if(r.refused==='wait'){if(d.call&&d.call.ended==null&&d.P.hangupOnStatus){const h=d.hangup('status');if(h==='unsupported'){d.zoom.peek={reason:'hangup'};zoomUi();toast('Положи трубку в окне Zoom: статус поставлю сам, как только Zoom пришлёт длительность','bad')}}else toast('Проверяю длительность по Zoom…');const t0=now();const loop=()=>{const rr=d.setStatus(k,adWait,{late:now()-t0>=10000});if(rr&&rr.refused==='wait')waitT=setTimeout(loop,1000);else if(rr&&rr.refused)refused(rr)};waitT=setTimeout(loop,1000);return}
   if(r.refused)refused(r)};
@@ -437,14 +437,15 @@ export function startWork(root,{save,au,demo=null}={}){
   if(out.back)toast('Звонок был '+new Date(out.back).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+': статус записан в тот день');
   if(f)J.exit($('#card'),f[0],f[1],f[2],!!meta.win)
   const counted=!!(out.ev&&!out.ev.spam&&!out.blocked);if(!counted&&!meta.changed)d.untally(L.phone);   // не засчитала игра (слишком быстро, нет подтверждения) — не считаем ни в дне, ни в спринте
-   if(meta.milestone&&counted){const M=meta.milestone;if(M.kind==='hundred')setTimeout(()=>PARTY.play(M.n),meta.win?1100:400);else{setTimeout(()=>SFX.snd('levelup'),500);setTimeout(()=>sprintFx(M),meta.win?1200:500)}}
+  let waitForParty=null;
+  if(meta.milestone&&counted){const M=meta.milestone;waitForParty=cb=>{if(M.kind==='hundred')setTimeout(()=>PARTY.play(M.n,cb),meta.win?900:300);else{setTimeout(()=>sprintFx(M),meta.win?900:300);setTimeout(()=>PARTY.play(M.n,cb),meta.win?900:300)}}}
   if(out.blocked){toast(out.blocked==='none'||out.blocked==='broken'?'Игра не начисляет: таблица не подтверждена':'Игра не начислила за этот статус','bad')}
-  TUN(0);const e=out.ev;if(e){if(!e.spam&&(e.x>0||e.m>0)){SFX.snd('rewardsoft');RF.fly(e.x,e.m,document.querySelector(`[data-st="${meta.index}"]`),()=>hud())}gain(e.x,e.m);if(!e.captured)DW.hit(e.cls);if(MUS.lib){if(e.captured)MUS.stinger('capture');else if(e.cls==='BOOKED')MUS.stinger('booked');else if(e.cls==='DISCOVERY')MUS.stinger('discovery')}if(ARENA.isOpen()){if(e.captured)ARENA.defeat();else ARENA.hit(e.cls)}if(!e.captured)bossCheck();if(e.spam)toast(`Слишком быстро: ${((e.spamGap||0)/1000).toFixed(1)} с после прошлого статуса (нужно от ${C.antispamSec} с, а Zoom звонка не видно) — награды нет`,'bad');if(e.pen==='drop')toast('Окно сгорело: жар на ступень ниже','bad');if(e.pen==='reset')toast('Перерыв больше 40 мин: серия с нуля','bad');
+  TUN(0);const e=out.ev;if(e){if(!e.spam&&(e.x>0||e.m>0)){SFX.snd('rewardsoft');RF.fly(e.x,e.m,document.querySelector(`[data-st="${meta.index}"]`),()=>hud())}gain(e.x,e.m);if(!e.captured)DW.hit(e.cls);if(MUS.lib){if(e.captured)MUS.stinger('capture');else if(e.cls==='BOOKED')MUS.stinger('booked');else if(e.cls==='DISCOVERY')MUS.stinger('discovery')}if(e.captured){d.hold(true);const rel=()=>d.hold(false);if(ARENA.isOpen())ARENA.defeat(rel);else DW.defeat(rel)}else if(ARENA.isOpen())ARENA.hit(e.cls);if(!e.captured)bossCheck();if(e.spam)toast(`Слишком быстро: ${((e.spamGap||0)/1000).toFixed(1)} с после прошлого статуса (нужно от ${C.antispamSec} с, а Zoom звонка не видно) — награды нет`,'bad');if(e.pen==='drop')toast('Окно сгорело: жар на ступень ниже','bad');if(e.pen==='reset')toast('Перерыв больше 40 мин: серия с нуля','bad');
    if(e.odStart){toast(`OVERDRIVE ${C.od.sec/60} мин: $ x${C.od.money}, XP x${C.od.xp}`,'gold')}if(e.captured)toast('РАЙОН ЗАХВАЧЕН · открой карту: мост в следующий район можно открыть','gold');if(e.settle&&e.settle.bonus&&e.settle.bonus.x)setTimeout(()=>gain(e.settle.bonus.x,e.settle.bonus.m),700)}
   if(out.meta&&out.meta.manualWin){persistGame();const b=document.querySelector('[data-act=manualwin]');if(b)b.textContent=`Статус без Zoom · ${ses.manualLeft()} / 5`;toast('Статус записан без подтверждения Zoom · осталось '+ses.manualLeft()+' из 5')}if(out.meta&&out.meta.winUnverified)toast('Без данных Zoom встреча идёт «на проверку»: в таблицу записано, игра считает как разговор','bad');
   (out.achv||[]).forEach(a=>reward('Ачивка · забери в ТРОФЕЯХ',a.n||a.name,a.h,a.r||'c'));(out.missions||[]).forEach(m=>reward('Задание выполнено',m.name,'+'+money(m.money),'r'));if(out.trophy)reward('Трофей · забери в ТРОФЕЯХ',out.trophy.company,'','l');
   if(out.levelUp!=null)reward('Новый уровень '+(out.levelUp+1),(LEVELS[out.levelUp]||[])[1]||'','','r');if(out.rankUp!=null)RKFX.play(out.rankUp);
-  AX.onStatus(out);if(out.held&&!keyTold){keyTold=1;toast('Мост закрыт: прогресс копится, пока нет пропуска. Нажми на замок в полосе сверху, там видно, что нужно','bad')}
+  AX.onStatus(out,{waitForParty});if(out.held&&!keyTold){keyTold=1;toast('Мост закрыт: прогресс копится, пока нет пропуска. Нажми на замок в полосе сверху, там видно, что нужно','bad')}
   if(e&&!out.blocked){flowPop(e);const c=e.cls,often=(S.chat||'often')==='often';
    if(c==='BOOKED'||c==='DISCOVERY')COMMS.say({who:'guide',mood:'happy',text:pick(LINES.booked)},'booked',240000);
    else if(often&&c==='TALK'&&Math.random()<.4)COMMS.say({who:'guide',mood:'talking',text:pick(LINES.talk)},'talk',300000);

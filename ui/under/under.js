@@ -8,6 +8,7 @@ import * as A from '../../core/addict.js';
 import {hearerOf} from '../../story/systems.js';
 import {DIST,baseStage} from '../../core/meta.js';
 import {dayKey} from '../../core/stats.js';
+import {makeColSim,lookOf} from '../../core/under-sim.js';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $m=v=>'$'+Math.round(v).toLocaleString('ru');
 const pc=v=>'+'+(Math.round(v*10)/10).toLocaleString('ru')+'%';
@@ -43,11 +44,12 @@ function baseArt(st){const x=SX+60;
   ${Array.from({length:12},(_,r)=>Array.from({length:4},(_,c)=>`<rect class="${(r+c)%3===0?'ug-glow':''}" x="${x+72+c*27}" y="${GY-222+r*18}" width="18" height="11" fill="${(r+c)%3?'#2b4a66':'#ffc46b'}"/>`).join('')).join('')}
   <path d="M${x+120} ${GY-250}V${GY-300}" stroke="#8a96a3" stroke-width="3"/><circle class="ug-led" cx="${x+120}" cy="${GY-302}" r="4" fill="#ff1f3d"/>
   <ellipse cx="${x+20}" cy="${GY-170}" rx="70" ry="12" fill="#1c2630" opacity=".8"/><ellipse cx="${x+250}" cy="${GY-120}" rx="80" ry="12" fill="#1c2630" opacity=".8"/></g>`}
-// человечек за столом: голова, плечи, наушники, телефон; d — прибор (ореол цветом редкости), lv — уровень (полоски на плече)
-const man=(x,y,s,d,lv,k,i)=>`<g class="ug-man${d?' dv':''}" transform="translate(${x} ${y}) scale(${s})" style="--dl:${(i*0.37%2.4).toFixed(2)}s${d?`;--dc:${TC(d.r)}`:''}">
+// человечек за столом: голова, плечи, наушники, телефон; внешность разная (кожа в светлой гамме, цвет/узор одежды); d — прибор, lv — уровень
+const man=(x,y,s,d,lv,k,i,walk=false)=>{const L=lookOf(i),pat=L.pat===1?`<path d="M-4 -10h8" stroke="${L.accent}" stroke-width="1.6"/>`:L.pat===2?`<rect x="1" y="-11" width="3.5" height="3.5" fill="${L.accent}"/>`:'';
+ return`<g class="ug-man${d?' dv':''}${walk?' walk':''}" data-op="${i}" transform="translate(${x} ${y}) scale(${s})" style="--dl:${(i*0.37%2.4).toFixed(2)}s;--sk:${L.skin};--sr:${L.shirt}${d?`;--dc:${TC(d.r)}`:''}">
  ${d?'<circle class="halo" cx="0" cy="-20" r="13"/>':''}<rect class="desk" x="-11" y="-4" width="22" height="5" rx="1"/><rect class="ph" x="4" y="-8" width="6" height="4" rx="1"/>
- <g class="bd"><path class="sh" d="M-8 -4q0-11 8-11t8 11z"/><circle class="hd" cx="0" cy="-20" r="5.4"/><path class="hs" d="M-6 -21a6 6 0 0 1 12 0"/><rect class="ear" x="-7.4" y="-22" width="2.6" height="4" rx="1"/></g>
- ${lv?`<g class="lv">${Array.from({length:lv},(_,j)=>`<rect x="${-9+j*3.2}" y="2.6" width="2.4" height="2.4"/>`).join('')}</g>`:''}<title>${esc(k)}</title></g>`;
+ <g class="bd"><path class="sh" d="M-8 -4q0-11 8-11t8 11z"/>${pat}<circle class="hd" cx="0" cy="-20" r="5.4"/><path class="hs" d="M-6 -21a6 6 0 0 1 12 0"/><rect class="ear" x="-7.4" y="-22" width="2.6" height="4" rx="1"/></g>
+ ${lv?`<g class="lv">${Array.from({length:lv},(_,j)=>`<rect x="${-9+j*3.2}" y="2.6" width="2.4" height="2.4"/>`).join('')}</g>`:''}<title>${esc(k)}</title></g>`};
 const seatDot=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect class="ug-seat" x="-9" y="-4" width="18" height="4" rx="1"/><circle class="ug-seat" cx="0" cy="-14" r="4"/></g>`;
 // здание в слоте: w×h, пол на y+h
 function bldArt(B,x,y,w,h){const cx=x+w/2,f=y+h;
@@ -64,10 +66,10 @@ function bldArt(B,x,y,w,h){const cx=x+w/2,f=y+h;
   ${[-1,1].map(s=>`<path d="M${cx+s*w/2} ${y+40}C${cx+s*30} ${y+40} ${cx+s*20} ${y+30} ${cx} ${y+30}" stroke="#c46a2a" stroke-width="4" fill="none"/>`).join('')}
   <circle cx="${cx}" cy="${y+30}" r="13" fill="#0b0710" stroke="#ff2bd6" stroke-width="2"/><circle class="ug-core" cx="${cx}" cy="${y+30}" r="6" fill="#ff2bd6"/>
   ${[0,1,2,3,4,5].map(i=>`<rect x="${x+6+i*24}" y="${y+48}" width="16" height="12" fill="#0e0a14" stroke="#3a2650"/><circle class="ug-led" style="--dl:${(i*.41%1.7).toFixed(2)}s" cx="${x+10+i*24}" cy="${y+54}" r="1.5" fill="#ff2bd6"/>`).join('')}`}
-// места внутри здания: ряды у пола
-function seatsArt(n,occ,o,x,y,w,h){const cols=n<=2?2:5,rows=Math.ceil(n/cols),s=n<=5?1:n<=10?.82:.62,gx=(w-16)/cols,gy=n<=10?28:20,y0=y+h-8-(rows-1)*gy;
- return occ.map((p,k)=>{const X=x+8+gx*(k%cols)+gx/2,Y=y0+Math.floor(k/cols)*gy;if(p==null)return seatDot(X,Y,s);const nm=hearerOf(p)[0];return man(X,Y,s,CO.devOf((o.dev||{})[p]),CO.lvOf(o,p),nm+' · ур. '+CO.lvOf(o,p),p)}).join('')}
-export function underSvg({o,st,district,sel,n}){const seat=CO.seating(o),H=ly(CO.COL.plots.length)+20;
+// места внутри здания: ряды у пола (отсутствующие в away — вышли на прогулку/в гараж, место пустое)
+function seatsArt(n,occ,o,x,y,w,h,away=null){const cols=n<=2?2:5,rows=Math.ceil(n/cols),s=n<=5?1:n<=10?.82:.62,gx=(w-16)/cols,gy=n<=10?28:20,y0=y+h-8-(rows-1)*gy;
+ return occ.map((p,k)=>{const X=x+8+gx*(k%cols)+gx/2,Y=y0+Math.floor(k/cols)*gy;if(p==null||(away&&away.has(p)))return seatDot(X,Y,s);const nm=hearerOf(p)[0];return man(X,Y,s,CO.devOf((o.dev||{})[p]),CO.lvOf(o,p),nm+' · ур. '+CO.lvOf(o,p),p)}).join('')}
+export function underSvg({o,st,district,sel,n,away=null}){const seat=CO.seating(o),H=ly(CO.COL.plots.length)+20;
  let s=`<defs><linearGradient id="ug-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060914"/><stop offset="1" stop-color="#1a1030"/></linearGradient>
   <linearGradient id="ug-earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1712"/><stop offset="1" stop-color="#0b0a09"/></linearGradient>
   <linearGradient id="ug-tun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a1f"/><stop offset="1" stop-color="#0a0f12"/></linearGradient>
@@ -80,7 +82,7 @@ export function underSvg({o,st,district,sel,n}){const seat=CO.seating(o),H=ly(CO
   <rect x="${SX-18}" y="${GY-6}" width="36" height="8" rx="2" fill="#3a3f44" stroke="#05070a" stroke-width="2"/>
   <rect x="${SX-14}" y="${GY+2}" width="28" height="${H-GY-30}" fill="#07090b" stroke="#2a2f33" stroke-width="2"/>
   <path d="M${SX-8} ${GY+6}V${H-30}M${SX+8} ${GY+6}V${H-30}" stroke="#3a3f44" stroke-width="2"/>${Array.from({length:Math.floor((H-GY-40)/14)},(_,i)=>`<path d="M${SX-8} ${GY+12+i*14}h16" stroke="#4a5056" stroke-width="2"/>`).join('')}
-  <g class="ug-lift" style="--lift:${ly(0)+LH-18-GY}px"><rect x="${SX-12}" y="${GY-30}" width="24" height="30" rx="2" fill="none" stroke="#ffc400" stroke-width="2"/></g>`;
+  <g class="ug-lift" id="ug-lift" transform="translate(0 0)"><rect x="${SX-12}" y="${GY-30}" width="24" height="30" rx="2" fill="none" stroke="#ffc400" stroke-width="2"/></g>`;
  CO.COL.plots.forEach((p,pi)=>{const y=ly(pi),own=pi<(o.plot|0),can=pi===(o.plot|0),lk=district<p.d,fl=y+LH-18;
   s+=`<path d="M${SX+14} ${fl-10}H${TX}" stroke="#2a2f33" stroke-width="22"/><text class="ug-cap dim" x="${SX+22}" y="${y+LH/2-16}">−${pi+1}</text>
    <rect class="ug-tun${own?' own':''}" x="${TX}" y="${y}" width="${TW}" height="${LH}" rx="30" fill="url(#ug-tun)"/>
@@ -91,17 +93,16 @@ export function underSvg({o,st,district,sel,n}){const seat=CO.seating(o),H=ly(CO
    if(!own)continue;
    s+=`<g class="ug-slot${B?' has':''}${sel===gi?' sel':''}" data-ug-slot="${gi}" tabindex="0" role="button" aria-label="${esc(B?B.n:'Пустое место — построить')}">
     <rect class="ug-hit" x="${x-4}" y="${yy-6}" width="${w+8}" height="${h+12}" rx="10"/>
-    ${B?bldArt(B,x,yy,w,h)+seatsArt(B.cap,z?z.seats:[],o,x,yy,w,h)+`<text class="ug-bn" x="${x+w/2}" y="${yy+h+17}" text-anchor="middle">${esc(B.n)} · ${(z?z.seats.filter(v=>v!=null).length:0)}/${B.cap}</text>`
+    ${B?bldArt(B,x,yy,w,h)+seatsArt(B.cap,z?z.seats:[],o,x,yy,w,h,away)+`<text class="ug-bn" x="${x+w/2}" y="${yy+h+17}" text-anchor="middle">${esc(B.n)} · ${(z?z.seats.filter(v=>v!=null&&!(away&&away.has(v))).length:0)}/${B.cap}</text>`
      :`<rect class="ug-empty" x="${x+6}" y="${yy+14}" width="${w-12}" height="${h-14}" rx="8"/><text class="ug-plus" x="${x+w/2}" y="${yy+h/2+14}" text-anchor="middle">+</text><text class="ug-bn dim" x="${x+w/2}" y="${yy+h/2+36}" text-anchor="middle">построить</text>`}</g>`}
-  if(own&&n>0&&pi===0){const slot=(o.bld||[]).slice(0,SN).findIndex(v=>CO.bldOf(v));if(slot>=0)s+=`<g class="ug-actor" style="--ax:${SX}px;--top:${GY}px;--floor:${fl}px;--dest:${TX+8+slot*SW+45}px">${man(0,0,.9,null,0,'обходчик',3).replace('class="ug-man','class="ug-man walk')}</g>`}
   if(!own)s+=`<g class="ug-lock${can&&!lk?' can':''}${sel==='p'+pi?' sel':''}" data-ug-plot="${pi}" tabindex="0" role="button" aria-label="${esc(p.n)}">
    <rect x="${TX}" y="${y}" width="${TW}" height="${LH}" rx="30" fill="#05070a" opacity=".72"/>
    ${Array.from({length:7},(_,i)=>`<path d="M${TX+60+i*150} ${y+40}l40 ${LH-70}" stroke="#14181c" stroke-width="16"/>`).join('')}
    <text class="ug-lt" x="${TX+TW/2}" y="${y+LH/2-4}" text-anchor="middle">${lk?'ЗАВАЛЕНО':can?'УЧАСТОК ПРОДАЁТСЯ':'ЗАКРЫТО'}</text>
    <text class="ug-ls" x="${TX+TW/2}" y="${y+LH/2+22}" text-anchor="middle">${lk?`откроется в районе ${p.d} · ${esc(dn(p.d))}`:can?`${$m(p.cost)} · нажми, чтобы купить`:'сначала купи участок выше'}</text></g>`});
- return{svg:s,H}}
+ return{svg:s+`<g id="ug-walkers"></g>`,H}}
 export function makeUnder(o){ // o: {save, G:()=>G, persist, toast, sfx, fx, now, dayN, onClose}
- let el=null,sel=-1;
+ let el=null,sel=-1,sim=makeColSim({liftX:SX,topY:GY,doorX:SX+198,garageSec:3}),raf=0,lastT=0,lastAwayKey='';
  const a=()=>A.ensure(o.save()),G=()=>o.G(),D=()=>G().district||1,ops=()=>CO.colEnsure(a());
  const reduce=()=>RM.matches||(o.fx&&o.fx()==='off');
  const isOpen=()=>!!el;
@@ -140,7 +141,7 @@ export function makeUnder(o){ // o: {save, G:()=>G, persist, toast, sfx, fx, now
    <h4>Ящик приборов · ${inv.reduce((s,[,k])=>s+k,0)}</h4>${inv.length?`<div class="ug-inv">${inv.map(([id,k])=>{const Dv=CO.devOf(id);return Dv?`<span style="--dc:${TC(Dv.r)}"><b>${esc(Dv.n)}</b> ${pc(Dv.b)}${k>1?' ×'+k:''}</span>`:''}).join('')}</div>`:''}
    <p class="ug-foot">${st.open?`Лом сегодня спустился с ящиком: в магазине базы на вкладке «Девайсы» есть ${st.items.filter(q=>!q.sold).length} шт.`:`Лом приносит приборы только в те дни, когда сделано ${CO.COL.devDay} звонков. Сегодня осталось ${st.need}.`} Выдать прибор — в карточке связиста.</p>
    ${defs.length?`<h4>Перебежчики · ${defs.length}</h4><ul class="ug-defs">${defs.map(q=>`<li><b>${esc(q.nm)}</b> ${esc(q.b)} <em>${pc(CO.COL.perOp)}</em></li>`).join('')}</ul>`:''}`};
- const draw=()=>{if(!el)return;const x=ops(),{svg,H}=underSvg({o:x,st:baseStage(D()),district:D(),sel,n:x.n|0});
+ const draw=()=>{if(!el)return;const x=ops(),{svg,H}=underSvg({o:x,st:baseStage(D()),district:D(),sel,n:x.n|0,away:sim.away});
   const sc=el.querySelector('.ug-scene'),top=sc?sc.scrollTop:0,sd=el.querySelector('.ug-side'),stp=sd?sd.scrollTop:0,same=el.dataset.sel===String(sel);
   el.innerHTML=`<header class="ug-top"><div class="ug-ttl"><small>ПОД БАЗОЙ</small><b>Коллектор</b><span>кабельные тоннели «Зари»</span></div>${kpi()}
     <button class="ug-x" data-ug-x aria-label="Наверх">${XI}<span>Наверх</span><kbd>Esc</kbd></button></header>
@@ -158,9 +159,15 @@ export function makeUnder(o){ // o: {save, G:()=>G, persist, toast, sfx, fx, now
   const h=el.querySelector('[data-ug-hire]');if(h)h.onclick=()=>{const r=A.hireOp(o.save(),G());if(done(r,`Новый связист: ${hearerOf((ops().n|0)-1)[0]}. Ещё ${pc(CO.COL.perOp)} к XP и $`)){const z=CO.seating(ops()).find(q=>q.seats.includes((ops().n|0)-1));if(z)sel=z.slot}draw()};
   el.querySelector('[data-ug-x]').onclick=close;const bk=el.querySelector('[data-ug-back]');if(bk)bk.onclick=()=>{sel=-1;draw()}};
  const kd=e=>{if(!el)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(sel!==-1){sel=-1;draw()}else close()}};
+ const cands=()=>{const x=ops(),seat=CO.seating(x),out=[];for(const z of seat){const pi=Math.floor(z.slot/SN),k=z.slot%SN,bx=TX+8+k*SW+(SW-16)/2,fy=ly(pi)+LH-18;for(const p of z.seats)if(p!=null)out.push({id:p,x:bx,y:fy})}return out};
+ const anim=t=>{if(!el)return;if(reduce()){raf=0;return}const dt=lastT?Math.min(.08,(t-lastT)/1000):.016;lastT=t;
+  const st=sim.step(dt,cands()),ak=[...st.away].sort().join(',');if(ak!==lastAwayKey){lastAwayKey=ak;draw()}
+  const lf=el.querySelector('#ug-lift');if(lf)lf.setAttribute('transform',`translate(0 ${(st.liftY-GY).toFixed(1)})`);
+  const wg=el.querySelector('#ug-walkers');if(wg)wg.innerHTML=st.walkers.filter(w=>w.vis).map(w=>man(w.x.toFixed(1),w.y.toFixed(1),.9,null,0,hearerOf(w.id)[0],w.id,true)).join('');
+  raf=requestAnimationFrame(anim)};
  function open(){if(el){draw();return}el=document.createElement('div');el.className='ug'+(reduce()?' still':'');el.setAttribute('role','dialog');el.setAttribute('aria-label','Коллектор');
-  document.body.appendChild(el);addEventListener('keydown',kd,true);sel=-1;draw();requestAnimationFrame(()=>el&&el.classList.add('in'));o.sfx&&o.sfx('tick')}
- function close(){if(!el)return;const e=el;el=null;removeEventListener('keydown',kd,true);e.classList.remove('in');setTimeout(()=>e.remove(),reduce()?0:240);o.onClose&&o.onClose()}
+  document.body.appendChild(el);addEventListener('keydown',kd,true);sel=-1;sim.clear();lastT=0;lastAwayKey='';draw();if(!reduce())raf=requestAnimationFrame(anim);requestAnimationFrame(()=>el&&el.classList.add('in'));o.sfx&&o.sfx('tick')}
+ function close(){if(!el)return;cancelAnimationFrame(raf);raf=0;sim.clear();const e=el;el=null;removeEventListener('keydown',kd,true);e.classList.remove('in');setTimeout(()=>e.remove(),reduce()?0:240);o.onClose&&o.onClose()}
  return{open,close,isOpen,draw}}
 export function runUnderTests(){const o=[],T=(nm,f)=>{try{o.push([nm,!!f()])}catch(e){o.push([nm+' ('+e.message+')',false])}};
  const x=CO.colEnsure({ops:{n:3}});x.plot=2;x.bld=['tent','hall',null,null,null,null,'node'];x.lv={0:2};

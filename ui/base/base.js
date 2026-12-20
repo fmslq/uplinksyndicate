@@ -34,8 +34,10 @@ export function makeBase(o){
  const owned=id=>!!meta().owned[id];
  const isOpen=()=>!!el;
  // ---------- сцена ----------
- const itemG=(id,drop,i)=>{const sl=BASE_SLOTS[id];if(!sl)return'';const[x,y,k]=sl;
-  return`<g class="it${drop?' drop':''}" data-id="${id}" style="--i:${i}" transform="translate(${x} ${y}) scale(${k})"><g class="it-in">${itemSprite(id)}</g></g>`};
+ const WHEELED=new Set(['d4t0']);
+ const itemPos=id=>{const sl=BASE_SLOTS[id];if(!sl)return null;const [x,y,k,lay]=sl;if(WHEELED.has(id)){const cx=bs().cartX;return[Math.max(260,Math.min(2140,cx!=null?cx:x)),y,k,lay]}return sl};
+ const itemG=(id,drop,i)=>{const sl=itemPos(id);if(!sl)return'';const[x,y,k]=sl,mv=WHEELED.has(id);
+  return`<g class="it${drop?' drop':''}${mv?' wheel':''}" data-id="${id}"${mv?' style="cursor:grab;--i:'+i+'"':' style="--i:'+i+'"'} transform="translate(${x} ${y}) scale(${k})"><g class="it-in">${itemSprite(id)}</g></g>`};
  const sceneSvg=(st,dark)=>{const own=ALL.filter(x=>owned(x.id)),seen=bs().seen;let n=0;
   const lay=l=>own.filter(x=>BASE_SLOTS[x.id]&&BASE_SLOTS[x.id][3]===l).map(x=>itemG(x.id,!seen[x.id],seen[x.id]?0:n++)).join('');
   const desk=owned('d1t1');
@@ -65,7 +67,7 @@ export function makeBase(o){
  const gk=()=>{gkN++;const dark=o.dark(),L=dark?LINES.baseDark:gkN%5===0?LINES.egg:LINES.base;const g=el.querySelector('#hq-gk');
   g.innerHTML=guideSvg(dark?'whisper':gkN%5===0?'sarcastic':'talking');g.classList.remove('bob');void g.offsetWidth;g.classList.add('bob');bubble(pick(L));o.sfx&&o.sfx('tick')};
  const tip=(e,id)=>{const t=el.querySelector('#hq-tip');if(!id){t.classList.remove('on');return}const it=byId(id);
-  t.innerHTML=`<b>${esc(it.name)}</b><span>${it.district?esc(DIST[it.district-1][0])+' · ':''}${esc(tierName(it))}</span>`;t.style.left=e.clientX+'px';t.style.top=e.clientY+'px';t.classList.add('on')};
+  t.innerHTML=`<b>${esc(it.name)}</b><span>${it.district?esc(DIST[it.district-1][0])+' · ':''}${esc(tierName(it))}${WHEELED.has(id)?' · можно катать':''}</span>`;t.style.left=e.clientX+'px';t.style.top=e.clientY+'px';t.classList.add('on')};
  // ---------- карточка (общая для рынка и осмотра) ----------
  const where=it=>{const sl=BASE_SLOTS[it.id];return it.district?`встанет ${LAYER[sl[3]]} базы · переезжает с тобой`:it.slot==='trail'?'след фигурки на карте мира · и на стене трофеев':'материал печати статуса на карточке · и на стене трофеев'};
  const card=(it0,st)=>{const pr=priceFor(sv(),it0),disc=pr<it0.price,it={...it0,price:pr},L=loreOf(it.id),lk=st==='lk',cl=tierCls(it),g=G();const short=!lk&&st!=='own'&&g.money<it.price;
@@ -124,11 +126,13 @@ export function makeBase(o){
  const markSeen=()=>{const s=bs();let ch=false;ALL.forEach(x=>{if(owned(x.id)&&!s.seen[x.id]){s.seen[x.id]=Date.now();ch=true}});ch&&o.persist&&o.persist()};
  const banner=st=>{const S=STAGES[st],b=document.createElement('div');b.className='hq-ban';
   b.innerHTML=`<small>НОВАЯ БАЗА</small><b>${esc(S[0])}</b><span>${esc(S[1])}. Всё, что ты купил, переехало с тобой.</span>`;el.appendChild(b);setTimeout(()=>b.remove(),reduce()?2500:4200);o.sfx&&o.sfx('levelup')};
+ let cartDrag=null;
  const bind=()=>{const vp=el.querySelector('#hq-vp');
-  vp.onpointerdown=e=>{if(e.button!==0)return;drag={x:e.clientX,cx:cam.x,moved:false,id:e.pointerId}};
-  vp.onpointermove=e=>{if(drag){const dx=e.clientX-drag.x;if(!drag.moved&&Math.abs(dx)>5){drag.moved=true;try{vp.setPointerCapture(drag.id)}catch(_){}}if(drag.moved){cam.x=drag.cx-dx;apply()}}
+  vp.onpointerdown=e=>{if(e.button!==0)return;const wl=e.target.closest&&e.target.closest('.it.wheel');if(wl){const id=wl.dataset.id,p=itemPos(id);cartDrag={id,el:wl,x:e.clientX,sx:p[0],y:p[1],k:p[2],moved:false,pid:e.pointerId};wl.style.cursor='grabbing';e.stopPropagation();return}drag={x:e.clientX,cx:cam.x,moved:false,id:e.pointerId}};
+  vp.onpointermove=e=>{if(cartDrag){const dx=(e.clientX-cartDrag.x)/cam.s;if(!cartDrag.moved&&Math.abs(dx)>4){cartDrag.moved=true;try{vp.setPointerCapture(cartDrag.pid)}catch(_){}}if(cartDrag.moved){const nx=Math.max(260,Math.min(2140,Math.round(cartDrag.sx+dx)));cartDrag.nx=nx;cartDrag.el.setAttribute('transform',`translate(${nx} ${cartDrag.y}) scale(${cartDrag.k})`)}return}
+   if(drag){const dx=e.clientX-drag.x;if(!drag.moved&&Math.abs(dx)>5){drag.moved=true;try{vp.setPointerCapture(drag.id)}catch(_){}}if(drag.moved){cam.x=drag.cx-dx;apply()}}
    const g=e.target.closest&&e.target.closest('.it');tip(e,!drag?.moved&&g?g.dataset.id:null)};
-  vp.onpointerup=()=>{justDragged=!!drag?.moved;drag=null};vp.onpointerleave=()=>tip(null,null);
+  vp.onpointerup=()=>{if(cartDrag){const c=cartDrag;cartDrag=null;c.el.style.cursor='grab';if(c.moved&&c.nx!=null){bs().cartX=c.nx;o.persist&&o.persist();justDragged=true}return}justDragged=!!drag?.moved;drag=null};vp.onpointerleave=()=>tip(null,null);
   vp.onwheel=e=>{e.preventDefault();cam.x+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode===1?32:1);apply()};
   el.onclick=e=>{if(justDragged){justDragged=false;return}if(bm&&bm.contains(e.target))return;const k=e.target.closest('[data-k]');
    if(k){const v=k.dataset.k;if(v==='gk')gk();else if(v==='shop')openShop();else if(v==='go')close();else if(v==='ins')el.classList.toggle('ins');else if(v==='under'){o.sfx&&o.sfx('tick');o.onUnder&&o.onUnder()}return}
