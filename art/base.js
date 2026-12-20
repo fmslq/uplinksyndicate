@@ -15,7 +15,7 @@ const SP={
  d2t2:()=>`<path d="M-90 0v-260h180V0" fill="none" stroke="#3a3a38" stroke-width="22"/><path d="M-70-200h140v40h-140z" fill="#ff7a2b" ${L()}/><path d="M-60-160h120v60h-120z" fill="#222" ${L()}/><path d="M-100 0h200v-20h-200z" fill="#2a2a28" ${L()}/><path d="M-70-200l12-20h116l12 20" fill="#ffcc00"/>`,
  d3t0:()=>`<path class="it-neon" d="M-110-60l50 50 110-110" fill="none" stroke="#ff2bd6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M-130-150h260v170h-260z" fill="none" stroke="#2a1440" stroke-width="4"/>`,
  d3t1:()=>`<path d="M-60 0l20-90h80l20 90z" fill="#2a3440" ${L()}/><ellipse cy="-90" rx="50" ry="10" fill="#3ad7ff" opacity=".6"/><path class="it-holo" d="M-40-100l40-120 40 120z" fill="#3ad7ff" fill-opacity=".22"/><path d="M-20-150h40M-30-120h60" stroke="#3ad7ff" stroke-opacity=".6"/>`,
- d3t2:()=>`<path d="M-200 0v-200h400V0z" fill="#7a2a1a" ${L()}/>${Array.from({length:13},(_,i)=>`<path d="M${-190+i*30}-190v180" stroke="#5a1a10" stroke-width="6"/>`).join('')}<rect x="-60" y="-160" width="120" height="80" fill="#ffc400" opacity=".7" ${L()}/>`,
+ d3t2:()=>`<circle cy="-110" r="108" fill="#232c35" ${L(4)}/><circle cy="-110" r="88" fill="#0d1b2d" ${L(2)}/><path d="M-86-110h172M0-196v172" stroke="#2c3742" stroke-width="6"/><path d="M-56-162q38-28 84-10" stroke="#9cd0ff" stroke-opacity=".45" stroke-width="10" fill="none" stroke-linecap="round"/>${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return`<circle cx="${Math.round(Math.cos(a)*98)}" cy="${Math.round(-110+Math.sin(a)*98)}" r="4" fill="#6b7785"/>`}).join('')}`,
  d4t0:()=>`<path d="M-80-90h160v70h-160z" fill="#8a4a1a" ${L()}/><circle cx="-50" cy="0" r="20" fill="#222" ${L(2)}/><circle cx="50" cy="0" r="20" fill="#222" ${L(2)}/><path d="M-40-90v-40h80v40" fill="#555" ${L(2)}/><path class="it-smoke" d="M0-140q-14-30 8-60" stroke="#ddd" stroke-opacity=".35" stroke-width="8" fill="none"/><circle cx="-90" cy="-150" r="14" fill="#ffb400" class="it-glow"/><path d="M-90-164v-30" stroke="#111"/>`,
  d4t1:()=>[[-80,-300],[0,-360],[90,-320]].map(([x,y],i)=>`<g class="it-hover" style="--i:${i}"><path d="M${x-26} ${y}h52" stroke="#222" stroke-width="6"/><circle cx="${x}" cy="${y+26}" r="16" fill="#ffb400" class="it-glow"/></g>`).join(''),
  d4t2:()=>`<path d="M-60 0l-10-200h140L60 0z" fill="#111" ${L()}/><circle cy="-240" r="40" fill="#c89a6a" ${L()}/><path d="M-30-248h24M6-248h24" stroke="#000" stroke-width="10"/><path d="M-70-200h140" stroke="#222" stroke-width="20"/>`,
@@ -58,7 +58,7 @@ export const itemSprite=id=>hasArt(itemPng(id))?`<image class="it-png" href="${a
 export const BASE_SLOTS={
  d1t0:[560,420,1,'wall'],d1t1:[700,FLOOR,1,'floor'],d1t2:[260,FLOOR,1,'floor'],
  d2t0:[2180,FLOOR,1,'floor'],d2t1:[1000,520,.9,'wall'],d2t2:[1500,FLOOR,.9,'floor'],
- d3t0:[1280,380,1,'wall'],d3t1:[930,FLOOR,1,'floor'],d3t2:[1900,FLOOR,.6,'floor'],
+ d3t0:[1280,380,1,'wall'],d3t1:[930,FLOOR,1,'floor'],d3t2:[1880,340,.85,'wall'],
  d4t0:[400,FLOOR+60,1,'front'],d4t1:[1200,FLOOR,1,'floor'],d4t2:[2050,FLOOR,1,'floor'],
  d5t0:[820,FLOOR+20,1,'front'],d5t1:[1720,FLOOR,1,'floor'],d5t2:[1320,FLOOR,1,'floor'],
  d6t0:[1100,FLOOR+60,1,'front'],d6t1:[1600,FLOOR+20,1,'front'],d6t2:[1700,480,1,'wall'],

@@ -82,7 +82,7 @@ export async function runS34Tests(){const T=[],t=(n,f)=>{try{T.push([n,!!f()])}c
  t('слив: кадры идут от прежнего значения к нулю, цвет «остывает»',()=>{const f0=drainFrame(18,0),f1=drainFrame(18,.5),f2=drainFrame(18,1);return f0.n===18&&f2.n===0&&f2.p===0&&f1.n<f0.n&&f1.n>f2.n&&f2.h1>f0.h1&&drainFrame(18,2).n===0&&drainFrame(18,-1).n===18});
 
  // ---------- праздник на сотню ----------
- t('праздник: уровень = число сотен, чем больше сотен — тем длиннее и больше конфетти, потолок есть',()=>partyLevel(100)===1&&partyLevel(200)===2&&partyLevel(300)===3&&partyLevel(1000)===10&&partyMs(1)>=5000&&partyMs(2)>partyMs(1)&&partyMs(3)>partyMs(2)&&partyMs(9)===partyMs(4)&&partyCount(3)>partyCount(1)&&partyCount(50)<=520);
+ t('праздник: 25 < 100 < 200+ — чем выше, тем длиннее и больше конфетти, потолок есть',()=>partyLevel(25)===1&&partyLevel(100)===2&&partyLevel(200)===3&&partyLevel(1000)===4&&partyMs(1)>=3000&&partyMs(2)>partyMs(1)&&partyMs(3)>partyMs(2)&&partyMs(9)===partyMs(4)&&partyCount(3)>partyCount(1)&&partyCount(50)<=980);
  t('праздник: тексты есть для любого уровня',()=>[1,2,3,4,7].every(l=>partyText(l).t&&partyText(l).s));
 
  // ---------- шкала ранга ----------

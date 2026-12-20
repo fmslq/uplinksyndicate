@@ -40,8 +40,8 @@ export function makeArena(o){ // o: {mount, fx, sfx, G:()=>G, hp:G=>0..1, state:
  // удар по классу статуса; state учитывается для IMMUNE
  const hit=(cls)=>{if(!el)return;const G=o.G(),st=o.state(G),k=hitOf(cls,st),bs=el.querySelector('#ba-boss');
   bs.classList.remove('scratch','hit','crit','immune');void bs.offsetWidth;bs.classList.add(k);el.classList.remove('shake','flash');void el.offsetWidth;
-  if(k==='crit'){el.classList.add('shake','flash');if(!reduce()){el.classList.add('stop');setTimeout(()=>el&&el.classList.remove('stop'),140)}o.sfx&&o.sfx('stamp')}
-  else if(k==='hit'){el.classList.add('shake');o.sfx&&o.sfx('tick')}else if(k==='immune'){o.sfx&&o.sfx('del')}
+  if(k==='crit'){el.classList.add('shake','flash');if(!reduce()){el.classList.add('stop');setTimeout(()=>el&&el.classList.remove('stop'),160)}o.sfx&&o.sfx('stamp')}
+  else if(k==='hit'){el.classList.add('shake');o.sfx&&o.sfx('levelup')}else if(k==='scratch'){o.sfx&&o.sfx('tick')}else if(k==='immune'){o.sfx&&o.sfx('del')}
   parts(k);sync();const X=DISTRICTS[d-1];nTaunt++;
   if(k==='crit')bubble(X.taunt.crit);else if(k==='immune')bubble(X.taunt.immune);else if(nTaunt%4===0)bubble(X.taunt.streak);
   if(o.state(o.G())==='finish'&&!el.dataset.fh){el.dataset.fh=1;setTimeout(()=>bubble(X.finish,4200),900)}};
@@ -52,7 +52,7 @@ export function makeArena(o){ // o: {mount, fx, sfx, G:()=>G, hp:G=>0..1, state:
   if(intro){o.sfx&&o.sfx('fanfare');setTimeout(()=>bubble(DISTRICTS[d-1].boss.line,4200),reduce()?0:1500);setTimeout(()=>el&&el.classList.add('gk-on'),reduce()?0:5200)}
   el.addEventListener('mousemove',e=>{if(reduce())return;el.style.setProperty('--mx',(e.clientX/innerWidth-.5).toFixed(3));el.style.setProperty('--my',(e.clientY/innerHeight-.5).toFixed(3))})};
  // смерть босса: своя у каждого (класс dead + data-d), реплика поражения, дождь монет
- const defeat=(cb)=>{if(!el)return cb&&cb();const X=DISTRICTS[d-1];el.classList.add('dying');o.sfx&&o.sfx('fanfare');bubble(X.defeat,3600);parts('crit');setTimeout(()=>parts('crit'),400);
+ const defeat=(cb)=>{if(!el)return cb&&cb();const X=DISTRICTS[d-1];el.classList.add('dying','flash');o.sfx&&o.sfx('party2');bubble(X.defeat,3600);parts('crit');setTimeout(()=>{if(el){el.classList.add('flash');parts('crit')}},420);setTimeout(()=>{if(el)parts('crit')},950);
   setTimeout(()=>{el&&el.classList.add('dead')},reduce()?0:900);setTimeout(()=>{close();cb&&cb()},reduce()?600:4200)};
  const close=(now=false)=>{if(!el)return;clearTimeout(tauntT);const n=el;el=null;n.classList.remove('in');n.classList.add('out');setTimeout(()=>n.remove(),now||reduce()?0:300);o.onClose&&o.onClose()};
  const key=e=>{if(!el)return false;if(e.code==='Escape'){close();return true}return false}; // остальные клавиши — в работу (статусы)

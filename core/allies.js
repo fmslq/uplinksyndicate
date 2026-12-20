@@ -22,7 +22,7 @@ export const OUT={
   {id:'gate',ally:1,t:'Оставить проходную открытой',s:'Ржавый пускает всех, кто от тебя. И помогает с антенной для порта.',eff:{bossX:{GATEKEEPER:50}},b:'XP за GATEKEEPER в фазе босса ×1.5 · антенна для порта без денег'},
   {id:'log',t:'Забрать журнал проходной',s:'Лом скупит журнал. В нём есть одна странная строка о той ночи.',eff:{money:.5,disc:{d2t2:DISC}},b:'примерно полсмены денег этого района сразу · −30% на showpiece района'}]},
  3:{kind:'three',why:'Контрабандист торгует чужими номерами. У него три предложения, и одно из них — грязное.',opts:[
-  {id:'free',ally:1,t:'Отпустить',s:'Он уходит в туман и иногда прокладывает тебе провод.',eff:{fast:5},b:'+5 с к окну серии'},
+  {id:'free',ally:1,t:'Отпустить',s:'Он уходит в туман и иногда подкидывает клиентов.',eff:{m:{TALK:4}},b:'+4% денег за TALK'},
   {id:'mask',t:'Взять маску',s:'Подменный номер. Владельцы чаще дослушивают незнакомца.',eff:{m:{TALK:8}},b:'+8% денег за TALK'},
   {id:'sell',t:'Сдать его Совету',s:'Совет платит щедро. Но Совет запомнит, что ты умеешь сдавать.',eff:{money:1},b:'примерно смена денег этого района сразу · последствия в районе 7'}]},
  4:{kind:'late',why:'Хозяин Рынка двадцать лет держит одну линию на удержании. Он просит подержать её за него.',opts:[
@@ -37,7 +37,7 @@ export const OUT={
   {id:'pm',ally:1,t:'Вечер',s:'Он задерживает охрану до девяти.',eff:{slot:['pm',10]},b:'+10% XP вечером (16:00–21:00)'}]},
  7:{kind:'two',why:'Аудитор хранит каждое слово города. В архиве не хватает одного звонка.',opts:[
   {id:'open',ally:1,t:'Открыть архив городу',s:'Все узнают, что один звонок стёрли. И кто его стёр.',eff:{xAll:5},b:'+5% XP ко всем звонкам'},
-  {id:'wipe',t:'Стереть своё досье',s:'Совет теряет твой след. ARCHON ищет тебя хуже.',eff:{purgeK:.5},b:'Ночная чистка забирает вдвое меньше'},
+  {id:'wipe',t:'Стереть своё досье',s:'Совет теряет твой след и открывает доступ к закрытым счетам.',eff:{mAll:3},b:'+3% денег ко всему'},
   {id:'snitch',need:'b3:sell',t:'Продать досье Контрабандиста',s:'Аудитор знает, что ты уже сдавал. Он платит за повтор.',eff:{money:1},b:'примерно смена денег этого района · Гудок это запомнит'}]},
  8:{kind:'two',why:'Хранилище обещаний. Внутри золото — и то, что Совет прятал двадцать лет.',opts:[
   {id:'city',ally:1,t:'Открыть хранилище городу',s:'Окна в районах горят ярче. Банкир впервые улыбается.',eff:{mAll:3},b:'+3% денег ко всему · влияет на Высоты'},
@@ -73,7 +73,7 @@ export function choose(save,G,d,id){if(choiceOf(save,d))return{ok:false,why:'у�
  return r}
 export const allyCount=save=>{let n=0;for(let d=1;d<=11;d++){const p=optOf(save,d);if(p&&p.ally)n++}return n};
 export const allyDistricts=save=>{const o=[];for(let d=1;d<=11;d++){const p=optOf(save,d);if(p&&p.ally)o.push(d)}return o};
-export const purgeK=save=>{let k=1;for(let d=1;d<=11;d++){const p=optOf(save,d);if(p&&p.eff.purgeK)k*=p.eff.purgeK}return k};
+export const purgeK=()=>1;
 // модификаторы исходов (поверх директивы и предметов, до Addiction)
 export function withAllies(mods,save,G,now=Date.now()){const r={...mods,x:{...(mods.x||{})},m:{...(mods.m||{})}};const boss=G&&bossState(G)==='boss',hr=usHour(now);
  for(let d=1;d<=11;d++){const p=optOf(save,d);if(!p)continue;const a=p.eff;if(a.from&&(!G||G.district<a.from))continue;
@@ -81,7 +81,7 @@ export function withAllies(mods,save,G,now=Date.now()){const r={...mods,x:{...(m
   if(boss)for(const[k,v]of Object.entries(a.bossX||{}))r.x[k]=(r.x[k]||1)*(1+v/100);
   if(a.xAll)r.xAll=(r.xAll||1)*(1+a.xAll/100);if(a.mAll)r.mAll=(r.mAll||1)*(1+a.mAll/100);
   if(a.slot){const[s0,s1]=SLOTS[a.slot[0]];if(hr>=s0&&hr<s1)r.xAll=(r.xAll||1)*(1+a.slot[1]/100)}
-  if(a.fast)r.fast=(r.fast||0)+a.fast;if(a.odSec)r.odSec=(r.odSec||0)+a.odSec;
+  if(a.odSec)r.odSec=(r.odSec||0)+a.odSec;
   if(a.spamK)r.spamK=Math.max(r.spamK||0,a.spamK);if(a.maxGap)r.maxGap=Math.max(r.maxGap||0,a.maxGap)}
  return r}
 export const priceFor=(save,it)=>Math.round(it.price*(1-(((save.meta||{}).disc||{})[it.id]||0)));

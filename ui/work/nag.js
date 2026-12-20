@@ -12,8 +12,9 @@ export const NAG_T=[
 // пороги (минуты простоя) — новый упрёк на каждом; дальше каждые 10 минут
 const STEP_P=[1,3,5,8,11,15,19,24,30,37,45,55,65],STEP_I=[5,8,11,15,19,24,30,37,45,55,65];
 const tierOf=m=>m<6?0:m<15?1:m<30?2:m<60?3:4;
-export const lateHours=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m>=13*60+59||m<120};
-export function nagMode({paused,onCall,now,pauseAt,lastAct}){if(onCall)return null;if(paused)return{k:'p',from:pauseAt};
+export const quietHours=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m<14*60+30};
+export const lateHours=t=>!quietHours(t);
+export function nagMode({paused,onCall,now,pauseAt,lastAct}){if(onCall||quietHours(now))return null;if(paused)return{k:'p',from:pauseAt};
  if(lateHours(now)&&now-lastAct>=5*60000)return{k:'i',from:lastAct};return null}
 // ctx() → 'world' (карта/база) | 'picker' (меню лидов) | null (главная панель). Возвращает quiet(t): true, пока идёт окно тишины текущего места.
 export const QUIET_MS={world:60000,picker:15000};

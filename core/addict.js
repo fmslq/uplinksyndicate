@@ -34,14 +34,14 @@ export const LOOT=[
  {id:'gum',n:'Жвачка Тостера',r:'c',luck:.02,calls:20,t:'Шанс Шума +2% на 20 звонков'},
  {id:'coil',n:'Катушка индуктивности',r:'u',xAll:10,calls:25,t:'+10% XP на 25 звонков'},
  {id:'rj11',n:'Разъём RJ-11',r:'u',mAll:10,calls:25,t:'+10% $ на 25 звонков'},
- {id:'cap',n:'Конденсатор',r:'u',fast:8,calls:30,t:'+8 с к окну серии на 30 звонков'},
+ {id:'cap',n:'Конденсатор',r:'u',xAll:8,calls:30,t:'+8% XP на 30 звонков'},
  {id:'ear',n:'Наушник с трещиной',r:'u',x:{TALK:20},calls:30,t:'+20% XP за «владельца на линии» на 30 звонков'},
  {id:'gstamp',n:'Штамп проходной',r:'u',x:{GATEKEEPER:40},calls:40,t:'+40% XP за гейткиперов на 40 звонков'},
  {id:'cards',n:'Пачка визиток',r:'u',m:{CALLBACK:15,TALK:10},calls:30,t:'+15% $ за перезвоны, +10% за разговоры на 30 звонков'},
  {id:'quartz',n:'Кристалл кварца',r:'u',sigK:2,calls:20,t:'Сигнал ×2 на 20 звонков'},
  {id:'tube',n:'Лампа-усилитель',r:'r',xAll:20,calls:40,t:'+20% XP на 40 звонков'},
  {id:'meter',n:'Счётчик минут',r:'r',mAll:20,calls:40,t:'+20% $ на 40 звонков'},
- {id:'reso',n:'Резонатор',r:'r',fast:15,calls:40,t:'+15 с к окну серии на 40 звонков'},
+ {id:'reso',n:'Резонатор',r:'r',mAll:16,calls:40,t:'+16% $ на 40 звонков'},
  {id:'beacon',n:'Плата с маяком',r:'r',luck:.06,calls:40,t:'Шанс Шума +6% на 40 звонков'},
  {id:'thermos',n:'Термос Лома',r:'r',odSec:60,calls:100,t:'Следующий Overdrive +60 с (на 100 звонков)'},
  {id:'frost',n:'Иней с антенны',r:'r',sigNow:90,t:'+90 Сигнала сразу'},
@@ -50,25 +50,25 @@ export const LOOT=[
  {id:'flare',n:'Сигнальная ракета',r:'e',sigNow:150,t:'+150 Сигнала сразу'},
  {id:'phone1',n:'Первая трубка города',r:'l',relic:{xAll:2},t:'Реликвия: +2% XP навсегда'},
  {id:'medal',n:'Медаль Станции',r:'l',relic:{mAll:2},t:'Реликвия: +2% $ навсегда'},
- {id:'shard',n:'Камертон обходчика',r:'l',relic:{fast:5},t:'Реликвия: +5 с к окну серии навсегда'},
+ {id:'shard',n:'Камертон обходчика',r:'l',relic:{xAll:2,mAll:1},t:'Реликвия: +2% XP и +1% $ навсегда'},
  {id:'disc',n:'Позолоченный диск',r:'l',jack:.5,sigNow:300,t:'Деньги за полсмены сразу и +300 Сигнала'},
  {id:'watch',n:'Часы Председателя',r:'l',relic:{odSec:60},t:'Реликвия: Overdrive +60 с навсегда'},
  // кусок 19 (документ Addiction): уникальный лут только в счастливые часы — «вещи, которые любят рассвет»
  {id:'dawn',n:'Рассветная катушка',r:'u',hh:1,xAll:15,mAll:15,calls:25,t:'Только в счастливый час: +15% XP и $ на 25 звонков'},
- {id:'dusk',n:'Вечерний штекер',r:'r',hh:1,fast:10,mAll:20,calls:40,t:'Только в счастливый час: +20% $ и +10 с к окну серии на 40 звонков'},
+ {id:'dusk',n:'Вечерний штекер',r:'r',hh:1,sigK:1.5,mAll:20,calls:40,t:'Только в счастливый час: +20% $ и Сигнал ×1.5 на 40 звонков'},
  {id:'sun',n:'Солнечный кварц',r:'e',hh:1,sigK:3,xAll:25,calls:40,t:'Только в счастливый час: Сигнал ×3 и +25% XP на 40 звонков'},
  {id:'rooster',n:'Петух с крыши «Зари»',r:'l',hh:1,relic:{xAll:2,mAll:2},t:'Только в счастливый час. Реликвия: +2% XP и $ навсегда'}];
 export const dk=dayKey;
 export const lootById=id=>LOOT.find(x=>x.id===id);
-// Дерево «Коммутатор» — пульт «Заря-12» из-под брезента в гараже (библия §12, §13) (B3 мид-цель, C4 экспонента): 6 веток × 6 уровней, цена 60 × 2.2^уровень Сигнала.
+// Дерево «Коммутатор» — пульт «Заря-12» из-под брезента в гараже: 4 ветки × 12 уровней (ветки Резонанс и Стойкость удалены в r2p26).
+export const TREE_MAX=12;
 export const TREE=[
- {id:'res',n:'Резонанс',t:'Больше времени между звонками, чтобы серия не сгорела: +4 секунды за уровень',fx:l=>({fast:4*l})},
  {id:'gold',n:'Добыча',t:'Больше денег за каждый статус: +3% за уровень',fx:l=>({mAll:3*l})},
  {id:'xp',n:'Опыт',t:'Больше опыта за каждый статус: +3% за уровень',fx:l=>({xAll:3*l})},
  {id:'luck',n:'Удача',t:'Находки в Шуме чаще, а гарантированная находка — раньше',fx:l=>({luck:.01*l,pity:3*l})},
- {id:'grit',n:'Стойкость',t:'Ночная чистка забирает меньше: −8% за уровень',fx:l=>({purge:.08*l})},
  {id:'look',n:'Вид',t:'Каждый уровень открывает новую тему оформления',fx:l=>({themes:l})}];
-export const THEMES=[['base','Зелёная линия','#39ff14'],['neon','Неон','#ff2bd6'],['gold','Золото','#ffc400'],['ice','Лёд','#3ad7ff'],['rust','Ржавчина','#ff7a2b'],['holo','Голограмма','#b98bff'],['red','Красная тревога','#ff3b4e']];
+export const THEMES=[['base','Зелёная линия','#39ff14'],['neon','Неон','#ff2bd6'],['gold','Золото','#ffc400'],['ice','Лёд','#3ad7ff'],['rust','Ржавчина','#ff7a2b'],['holo','Голограмма','#b98bff'],['red','Красная тревога','#ff3b4e'],
+ ['mint','Мята','#3ef2c2'],['amber','Янтарь','#ffae00'],['cobalt','Кобальт','#4a8cff'],['lime','Лайм','#a6ff2b'],['rose','Роза','#ff699e'],['pearl','Жемчуг','#d8e4ec']];
 // память пульта: чем больше линий включено, тем больше Гудок вспоминает (красная нить, библия §13)
 export const MEM=[[1,'Гнездо загорелось. Я знаю, как этот пульт работает. Я не должен этого знать.'],
  [3,'Двенадцать рядов по сорок гнёзд. На краю пульта нацарапано: «В. — ночная смена».'],
@@ -79,14 +79,19 @@ export const MEM=[[1,'Гнездо загорелось. Я знаю, как э�
  [28,'Если вытащить штекер из гнезда ноль, я замолчу. Это я знаю точно. Не спрашивай откуда.'],
  [36,'Пульт горит весь. Я вспомнил её имя. Скажу, когда дойдём до Станции. Не раньше.']];
 export const treeSum=root=>Object.values(ensure(root).tree||{}).reduce((a,b)=>a+(b|0),0);
-export const treeCost=lv=>Math.round(60*Math.pow(2.2,lv));
+export const treeCost=lv=>lv<=5?Math.round(60*Math.pow(2.2,lv)):Math.round(60*Math.pow(2.2,5)*Math.pow(2.55,lv-5));
 // Связисты (C5, Q9): операторы в комнатах — пассивные множители; цены растут экспонентой
 export const OPS={perOp:.8,roomCap:5,maxRooms:6,roomCost:k=>Math.round(1500*Math.pow(2.6,k)),opCost:k=>Math.round(400*Math.pow(1.28,k))};
-// Перки «1 из 3» (D2)
-export const PERKS3=[{id:'p_talk',n:'Голос в трубке',t:'+30% $ за «владельца на линии»',m:{TALK:30,CALLBACK:30}},{id:'p_xp',n:'Широкая полоса',t:'+12% XP ко всему',xAll:12},
- {id:'p_m',n:'Платный эфир',t:'+12% $ ко всему',mAll:12},{id:'p_win',n:'Длинный провод',t:'+12 с к окну серии',fast:12},{id:'p_luck',n:'Шумный час',t:'Шанс Шума ×2',luckK:2},
- {id:'p_sig',n:'Полный заряд',t:'Сигнал ×1.5',sigK:1.5},{id:'p_gk',n:'Отмычка',t:'XP за гейткиперов ×2',x:{GATEKEEPER:100}},{id:'p_od',n:'Форсаж',t:'Overdrive +60 с',odSec:60},
- {id:'p_frz',n:'Холодная голова',t:'+15% XP за GATEKEEPER на час',x:{GATEKEEPER:15}}];
+// Перки «1 из 3» (D2) — без бонуса к окну серии; у каждого подробная подсказка (help)
+export const PERKS3=[
+ {id:'p_talk',n:'Голос в трубке',t:'+30% $ за «владельца на линии»',m:{TALK:30,CALLBACK:30},help:'Добавляет 30% денег к статусам TALK и Call back / Follow up, когда удалось поговорить с владельцем.'},
+ {id:'p_xp',n:'Широкая полоса',t:'+12% XP ко всему',xAll:12,help:'Все статусы приносят на 12% больше опыта (XP). Опыт двигает шкалу района и приближает босса и уровень.'},
+ {id:'p_m',n:'Платный эфир',t:'+12% $ ко всему',mAll:12,help:'Все статусы приносят на 12% больше денег. Деньги идут на предметы базы, связистов, здания и приборы Лома.'},
+ {id:'p_luck',n:'Шумный час',t:'Шанс Шума ×2',luckK:2,help:'Шум — это рулетка находок на неудачных звонках (автоответчик, секретарь, сброс). Этот бонус сжимает верхний предел ожидания ближе к 25 неудачам, чтобы вещи выпадали чаще.'},
+ {id:'p_sig',n:'Полный заряд',t:'Сигнал ×1.5',sigK:1.5,help:'Сигнал — валюта, которая копится с каждого звонка и тратится в Коммутаторе («Заря-12») на постоянные улучшения денег, опыта, удачи и тем. В течение часа каждый звонок даёт в 1,5 раза больше Сигнала.'},
+ {id:'p_gk',n:'Отмычка',t:'XP за гейткиперов ×2',x:{GATEKEEPER:100},help:'Каждый статус GATEKEEPER (секретарь / ресепшн) приносит вдвое больше опыта (XP).'},
+ {id:'p_od',n:'Форсаж',t:'Overdrive +60 с',odSec:60,help:'Overdrive — режим усиленных наград после 25 звонков подряд с разговором владельца. Если он включится в этот час, будет длиться на минуту дольше.'},
+ {id:'p_frz',n:'Холодная голова',t:'+15% XP за GATEKEEPER на час',x:{GATEKEEPER:15},help:'Небольшой дополнительный бонус +15% к опыту за статусы GATEKEEPER в течение часа.'}];
 // Цели дня со смещёнными порогами (C2): каждый день свой набор
 const H=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0},rngOf=seed=>()=>(seed=Math.imul(seed^seed>>>15,2246822519)>>>0)/4294967296;
 const VAR=[['talk','Владелец на линии',[6,8,10,12]],['gk','Гейткиперы',[10,14,18]],['hh','Наборы в счастливый час',[20,30,40]],['streak','Лучшая серия дня',[30,40,50]],['sig','Сигнал за день',[150,200,260]]];
@@ -97,6 +102,7 @@ export const DEF=()=>({sig:0,sigLife:0,tree:{},inv:{},act:[],relic:{},pity:{n:0,
  tr:{k:'',done:{}},perk:{k:'',at:0,opts:null,pick:null,until:0},raid:null,purge:{chk:'',log:[]},normDays:0,ops:{rooms:0,n:0},theme:'base',drops:[],stats:{spins:0,chests:0,legend:0}});
 export const ensure=root=>{const a=root.ad||(root.ad=DEF()),d=DEF();for(const k in d)if(a[k]===undefined)a[k]=d[k];
  if(!a.noShield){a.noShield=1;if(a.shield>0){a.sig+=150*a.shield;a.sigLife+=150*a.shield}a.shield=0}   // кусок 28: «Ключ от щитовой» убран (пропуск чистки поощрял безделье); старые щиты → по 150 Сигнала
+ if(!a.noResGrit){a.noResGrit=1;let ref=0;for(const k of ['res','grit']){const lv=a.tree[k]|0;for(let i=0;i<lv;i++)ref+=treeCost(i);delete a.tree[k]}if(ref>0){a.sig+=ref;a.sigLife+=ref}if(a.perk&&a.perk.pick==='p_win'){a.perk.pick=null;a.perk.until=0}}   // r2p26: ветки Резонанс и Стойкость убраны, Сигнал возвращён
  colEnsure(a);return a};
 // местное время лида по штату → минуты от полуночи
 export function leadMin(state,now){const z=TZ[String(state||'').toUpperCase()];if(!z)return null;try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date(now));
@@ -124,7 +130,7 @@ export function adTotals(root,now){const a=ensure(root),t={xAll:0,mAll:0,x:{},m:
  if(a.perk&&a.perk.pick&&now<a.perk.until){const p=PERKS3.find(x=>x.id===a.perk.pick);if(p)add(p)}
  const ops=opsBonus(a);t.xAll+=ops;t.mAll+=ops;
  const rb=RANK_BONUS[root.rank|0]||0;t.xAll+=rb;t.mAll+=rb;t.rank=rb;
- const nd=Math.min(AD.normDay.max,a.normDays*AD.normDay.per);t.xAll+=nd;t.mAll+=nd;return t}
+ const nd=Math.min(AD.normDay.max,a.normDays*AD.normDay.per);t.xAll+=nd;t.mAll+=nd;t.fast=0;t.purge=0;return t}
 // Суммируем все заработанные постоянные и временные бонусы; счастливый час применяется сверху.
 const WARMC=['TRASH','GATEKEEPER','MINOR','TALK','CALLBACK'];
 // Разгон: предложить ли входящий вызов (0 наборов сегодня и сегодня ещё не отвечал; тестировщику — при каждой загрузке)
@@ -136,9 +142,9 @@ export function warmWin(now){if(!isWork(now))return false;const m=minOf(now),[a,
 export function warmOffer(root,now,dayN,tester=false,loadedAt=now){const a=ensure(root),k=dayKey(now),w=a.warm;if(!warmWin(now))return false;if(dayN>0&&!tester)return false;
  if(tester)return true;if(w.k!==k||w.ans==null)return true;if(w.ans!==0)return false;
  return(w.tries||1)<2&&now-(w.at||0)>=AD.warm.retry*60000}
-export function warmAnswer(root,now,yes,dayN=0,miss=false){const a=ensure(root),k=dayKey(now),tries=a.warm.k===k?(a.warm.tries||0)+1:1;a.warm={k,done:0,tries,ans:miss?0:yes?1:-1,at:now,n0:dayN};return a.warm}
-// разгон идёт: принят сегодня, не пройден, не кончился, не вышли ни 10 минут, ни 5 наборов
-export function warmState(root,now,dayN){const w=ensure(root).warm;if(w.k!==dayKey(now)||w.ans!==1)return null;const n=Math.max(0,dayN-(w.n0||0)),left=AD.warm.min*60000-(now-w.at);
+export function warmAnswer(root,now,yes,dayN=0,miss=false){const a=ensure(root),k=dayKey(now),tries=a.warm.k===k?(a.warm.tries||0)+1:1;a.warm={k,done:0,tries,ans:miss?0:yes?1:-1,at:now,n0:dayN,calls:0};return a.warm}
+// разгон идёт: принят сегодня, не пройден, не кончился, не вышли ни 10 минут, ни 5 наборов (считаем свои calls, чтобы посторонние сдвиги dayN не давали «4/5» с первого статуса)
+export function warmState(root,now,dayN){const w=ensure(root).warm;if(w.k!==dayKey(now)||w.ans!==1)return null;const n=w.calls!=null?Math.max(0,w.calls|0):Math.max(0,dayN-(w.n0||0)),left=AD.warm.min*60000-(now-w.at);
  return{on:!w.done&&!w.end&&left>0&&n<AD.warm.n,n,left:Math.max(0,left),done:!!w.done,end:w.end||0,why:w.why||''}}
 // таймер истёк раньше 5 наборов → разгон закончен без награды (вызывает UI раз в секунду)
 export function warmTick(root,now,dayN){const w=ensure(root).warm,st=warmState(root,now,dayN);if(!st||w.done||w.end)return null;if(st.left<=0&&st.n<AD.warm.n){w.end=now;w.why='time';return{end:'time',n:st.n}}return null}
@@ -147,7 +153,7 @@ export function withAd(mods,root,now,state,dayN=0){const t=adTotals(root,now),hh
  for(const k in t.x)r.x[k]=(r.x[k]||1)*(1+t.x[k]/100);for(const k in t.m)r.m[k]=(r.m[k]||1)*(1+t.m[k]/100);
  const a=ensure(root),k=dayKey(now);if(a.tr.k===k&&a.tr.done.t1)r.mAll*=1.1;          // награда цели «Наборы I»: ×1.1 $ до конца дня
  if(warmState(root,now,dayN)?.on){for(const c of WARMC){r.x[c]=(r.x[c]||1)*AD.warm.k;r.m[c]=(r.m[c]||1)*AD.warm.k}r.warm=AD.warm.k}
- if(hh){const ih=1+itemHH(root.meta&&root.meta.owned)/100;r.xAll*=hh.k*ih;r.mAll*=hh.k*ih;r.hh=hh}r.fast=(mods.fast||0)+t.fast;r.odSec=(mods.odSec||0)+t.odSec;return r}
+ if(hh){const ih=1+itemHH(root.meta&&root.meta.owned)/100;r.xAll*=hh.k*ih;r.mAll*=hh.k*ih;r.hh=hh}r.fast=0;r.odSec=(mods.odSec||0)+t.odSec;return r}
 const rollTier=(w,rnd)=>{const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=rnd()*tot;for(const[k,v]of Object.entries(w)){if((x-=v)<0)return k}return'c'};
 // hh — идёт счастливый час: в пул добавляются вещи с hh:1 (двойной вес); вне часа их нет
 export function pickLoot(tier,rnd=Math.random,hh=false){const p=LOOT.filter(x=>x.r===tier&&(!x.hh||hh)),q=hh?[...p,...p.filter(x=>x.hh)]:p;return q[rnd()*q.length|0]}
@@ -173,8 +179,8 @@ export function adAfter(root,G,ev,now,{state,dayN=0,lead='',rnd=Math.random,hhMo
  for(const x of a.act)if(x.left>0)x.left--;a.act=a.act.filter(x=>x.left>0);
  // заморозка: заряд за каждые 25 наборов дня
  if(a.frz.k!==k){a.frz.k=k;a.frz.got=0}const shouldHave=Math.floor(dayN/AD.freeze.per);if(shouldHave>a.frz.got){const mx=AD.freeze.max+t.frz;const add=shouldHave-a.frz.got;a.frz.got=shouldHave;const b=a.frz.ch;a.frz.ch=Math.min(mx,a.frz.ch+add);if(a.frz.ch>b)o.freeze=a.frz.ch}
- // разгон
- {const ws=warmState(root,now,dayN),w=a.warm;if(ws&&!w.done&&!w.end&&ws.n>=AD.warm.n&&now-w.at<AD.warm.min*60000){w.done=now;w.end=now;w.why='done';const m=Math.round(AD.warm.share*C.assumedDailyMoney*y);G.money+=m;a.sig+=AD.warm.sig;a.sigLife+=AD.warm.sig;o.warm={money:m,sig:AD.warm.sig}}}
+ // разгон: считаем именно засчитанные статусы во время активного разгона (не разницу dayN-n0)
+ {const ws=warmState(root,now,dayN),w=a.warm;if(ws&&ws.on&&!w.done&&!w.end&&now-w.at<AD.warm.min*60000){w.calls=(w.calls!=null?w.calls:Math.max(0,dayN-(w.n0||0)))+1;if(w.calls>=AD.warm.n){w.done=now;w.end=now;w.why='done';const m=Math.round(AD.warm.share*C.assumedDailyMoney*y);G.money+=m;a.sig+=AD.warm.sig;a.sigLife+=AD.warm.sig;o.warm={money:m,sig:AD.warm.sig}}}}
  // гарант
  if(!a.pity.at)a.pity.at=AD.pity[0]+Math.floor(rnd()*(AD.pity[1]-AD.pity[0]+1));
  const win=cls==='BOOKED'||cls==='DISCOVERY';if(win)a.pity.n=0;else{a.pity.n++;a.gap=(a.gap||0)+1}
@@ -202,7 +208,7 @@ export function adAfter(root,G,ev,now,{state,dayN=0,lead='',rnd=Math.random,hhMo
 export function pickPerk(root,id,now){const a=ensure(root),p=PERKS3.find(x=>x.id===id);if(!p||!a.perk.opts||!a.perk.opts.includes(id))return{ok:false};
  a.perk.pick=id;a.perk.until=now+AD.perk.min*60000;a.perk.opts=null;if(p.freeze)a.frz.ch=Math.min(AD.freeze.max+adTotals(root,now).frz+1,a.frz.ch+1);return{ok:true,p}}
 // дерево
-export function buyTree(root,id){const a=ensure(root),n=TREE.find(x=>x.id===id);if(!n)return{ok:false};const l=a.tree[id]|0;if(l>=6)return{ok:false,why:'ветка закрыта до конца'};
+export function buyTree(root,id){const a=ensure(root),n=TREE.find(x=>x.id===id);if(!n)return{ok:false};const l=a.tree[id]|0;if(l>=TREE_MAX)return{ok:false,why:'ветка закрыта до конца'};
  const c=treeCost(l);if(a.sig<c)return{ok:false,why:'нужно '+c+' Сигнала'};a.sig-=c;a.tree[id]=l+1;return{ok:true,lv:l+1,cost:c}}
 // Связисты
 export function buyRoom(root,G){const a=ensure(root),o=a.ops;if(!o.plot)o.plot=1;const slot=o.bld.findIndex(x=>!x),sl=slot<0?o.bld.length:slot;if(sl>=6)return{ok:false,why:'все комнаты построены'};return colBuild(a,G,sl,'room')}   // старый API: «комната» = Каморка в Коллекторе
@@ -217,7 +223,7 @@ export function raidCheck(root,G,now){const a=ensure(root),R=a.raid;if(!R||!R.on
 export function raidHold(root,now,sec=60){const R=ensure(root).raid;if(R&&R.on)R.dl=Math.max(R.dl,now+sec*1000)}
 // Ночная чистка (B4): рабочие дни после последней проверки до вчера включительно
 // сколько снимет чистка за день с n наборами: f — доля недобора, red — защита (Стойкость, выбор b7)
-const purgeRed=(root,now)=>Math.max(0,1-adTotals(root,now).purge)*(root.story&&root.story.ch&&root.story.ch.b7==='wipe'?.5:1);
+const purgeRed=()=>1;
 // XP: при любой невыполненной норме — 10% всего пути района или цена 30 звонков, что больше.
 // Защита применяется после расчёта; нельзя снять больше накопленного прогресса. Деньги по-прежнему зависят от недобора.
 const callXp=(root,G,now)=>{let xs=0,ns=0;const days=root.days||{};for(let i=1;i<=7;i++){const d=days[dayKey(now-i*864e5)];if(d&&d.n){xs+=d.xp||0;ns+=d.n}}return ns>=20&&xs>0?xs/ns:C.assumedDailyXp*C.districts[(G.district||1)-1][3]/AD.norm};

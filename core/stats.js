@@ -22,10 +22,16 @@ export function record(root,e,now,streak){if(e.spam)return null;const days=root.
  const R=root.recent||(root.recent=[]);R.push(e.cls);if(R.length>20)R.shift();return d}
 export function unrecord(root,u){const d=root.days&&root.days[dayKey(u.rt||u.t)];if(!d||!u.cls)return;d.n=Math.max(0,d.n-1);d.pts=Math.max(0,d.pts-C.classes[u.cls].pts);d.xp-=u.x;d.money-=u.m;d.c[u.cls]=Math.max(0,(d.c[u.cls]||0)-1);if(PITCH.includes(u.id)&&d.p)d.p--;{const hr=new Date(u.rt||u.t).getHours();if(d.h&&d.h[hr])d.h[hr]--;if(PITCH.includes(u.id)&&d.ph&&d.ph[hr])d.ph[hr]--;if(u.cls==='BOOKED'&&d.bh&&d.bh[hr])d.bh[hr]--}
  const L=life(root);L.calls=Math.max(0,L.calls-1);if(u.cls==='GATEKEEPER')L.gk--;if(u.cls==='BOOKED')L.booked--;if(u.cls==='DISCOVERY')L.disc--}
-// Окно Dominance: сегодня + предыдущие дни, пока не набрано 3 рабочих (выходные внутри окна считаются, если там звонили)
+// Окно Dominance: в основном последние 3 рабочих дня + бонус за стабильность (предыдущие активные рабочие дни с затуханием и серия подряд).
 export function window3(now){const keys=[];let w=0,t=now;for(let i=0;i<14&&w<3;i++,t-=DAY){keys.push(dayKey(t));if(isWork(t))w++}return keys}
-export function dominance(root,now){const ks=window3(now),days=root.days||{};const pts=ks.reduce((a,k)=>a+(days[k]?days[k].pts:0),0);
- const idle=ks.filter(k=>{const[y,m,d]=k.split('-');return isWork(new Date(+y,m-1,+d,12))}).every(k=>!(days[k]&&days[k].n));return{pts,idle,keys:ks}}
+export function consistencyOf(root,now,ks3){const days=root.days||{},in3=new Set(ks3);let tail=0,seen=0,t=now;
+ for(let i=0;i<24&&seen<7;i++,t-=DAY){const k=dayKey(t);if(in3.has(k)||!isWork(t))continue;seen++;const p=(days[k]&&days[k].pts)||0;if(p>0)tail+=p*Math.pow(.72,seen-1)*.22}
+ let streakDays=0,ts=now;if(isWork(ts)&&!((days[dayKey(ts)]||{n:0}).n>0))ts-=DAY;
+ for(let i=0;i<30;i++,ts-=DAY){if(!isWork(ts))continue;if((days[dayKey(ts)]||{n:0}).n>=30)streakDays++;else break}
+ const bonus=Math.round(tail+Math.min(10,streakDays)*6);return{bonus,streakDays}}
+export function dominance(root,now){const ks=window3(now),days=root.days||{};const basePts=ks.reduce((a,k)=>a+(days[k]?days[k].pts:0),0);
+ const idle=ks.filter(k=>{const[y,m,d]=k.split('-');return isWork(new Date(+y,m-1,+d,12))}).every(k=>!(days[k]&&days[k].n));
+ const c=idle?{bonus:0,streakDays:0}:consistencyOf(root,now,ks);return{pts:basePts+c.bonus,basePts,consistencyPts:c.bonus,streakDays:c.streakDays,idle,keys:ks}}
 export const rankOf=pts=>RANKS.reduce((r,x,i)=>pts>=x[0]?i:r,0);
 export const levelOf=xp=>LEVELS.reduce((r,x,i)=>xp>=x[0]?i:r,0);
 export const nextRank=pts=>{const i=rankOf(pts);return i<RANKS.length-1?{name:RANKS[i+1][1],left:RANKS[i+1][0]-pts}:null};

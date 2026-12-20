@@ -76,6 +76,10 @@ button.adx-c:hover{background:rgba(255,255,255,.08)}
 .adp-c button{height:auto;min-height:130px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;transition:transform .12s}
 .adp-c button:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px #ffd84a,0 0 20px rgba(255,216,74,.3)}
 .adp-c b{font:600 16px var(--ct-display);color:#fff}.adp-c span{font:400 13px/1.4 var(--ct-text);color:#c9d4cf}.adp-c em{font:500 11px var(--ct-mono);color:#ffd84a;font-style:normal}
+.adp-c .adp-card{display:flex;flex-direction:column;gap:6px;min-width:0}
+.adp-c .adp-card button{flex:1}
+.adp-help{margin:0;padding:8px 10px;border-radius:6px;background:rgba(255,255,255,.04);font:400 12px/1.4 var(--ct-text);color:#b9c7c0;text-align:left;border:1px solid rgba(255,255,255,.08)}
+.adp-q{margin-top:8px;font:500 12px var(--ct-text);color:#ffd84a;background:transparent!important;border:1px solid rgba(255,216,74,.35)!important;height:28px!important;padding:0 10px!important}
 .adp small{display:block;margin-top:10px;color:#5e6964;font:400 12px var(--ct-text)}
 
 /* ---------- окно «Коммутатор» ---------- */
@@ -244,7 +248,7 @@ button.adx-c.hh{cursor:pointer;border:0;font:inherit}.adx-c.hh i{font-style:norm
 .adw-sig b{font:800 22px var(--ct-mono);color:#bff4ff}.adw-sig small{font:600 10px var(--ct-mono);letter-spacing:.14em;color:#8ab;text-transform:uppercase}.adw-sig .sg{width:16px;height:16px;fill:#3ad7ff}
 .sb{margin-top:12px}
 .sb-frame{position:relative;padding:14px 14px 10px;border-radius:14px;background:radial-gradient(120% 80% at 50% 100%,rgba(57,255,20,.05),transparent 60%),repeating-linear-gradient(90deg,#15110c 0 3px,#120e0a 3px 6px);box-shadow:inset 0 0 0 2px #3a2c1a,inset 0 0 0 5px #0b0806,inset 0 0 40px rgba(0,0,0,.8),0 10px 30px rgba(0,0,0,.5);overflow-x:auto}
-.sb-cols{display:grid;grid-template-columns:repeat(6,minmax(118px,1fr));gap:8px;min-width:740px}
+.sb-cols{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:10px;min-width:540px}
 .sb-col{display:flex;flex-direction:column;align-items:stretch;min-width:0}
 .sb-hd{display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center;padding:8px 8px 9px;border-radius:8px;background:linear-gradient(180deg,#1d1a14,#14110d);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -2px 0 color-mix(in srgb,var(--c) 50%,transparent);margin-bottom:10px}
 .sb-hd b{font:700 13.5px var(--ct-display);letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 70%,#fff)}
@@ -274,9 +278,9 @@ button.adx-c.hh{cursor:pointer;border:0;font:inherit}.adx-c.hh i{font-style:norm
 .sb-w.on{background:var(--c);box-shadow:0 0 8px var(--c)}
 .sb-w.root{height:12px;margin:6px 0 0 calc(17px + 6px - 2px);align-self:flex-start}
 .sb-st .sb-w{margin:0;align-self:flex-start;margin-left:calc(6px + 15px - 2px)}
-.sb-cords{display:block;width:100%;min-width:740px;height:44px;margin-top:-2px}
+.sb-cords{display:block;width:100%;min-width:540px;height:44px;margin-top:-2px}
 .sb-cords path{fill:none;stroke:#2a2219;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}.sb-cords path.on{stroke:var(--c);filter:drop-shadow(0 0 4px var(--c))}
-.sb-root{display:flex;flex-direction:column;align-items:center;gap:2px;margin:-4px auto 0;min-width:740px}
+.sb-root{display:flex;flex-direction:column;align-items:center;gap:2px;margin:-4px auto 0;min-width:540px}
 .sb-root .lamp{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,#050403 0 30%,#2a241b 34% 50%,#0f0c09 54%);box-shadow:inset 0 0 0 3px #6b5432}
 .sb-root.on .lamp{background:radial-gradient(circle at 50% 45%,#fff 0 12%,#39ff14 26% 46%,#0b3a05 62%);box-shadow:inset 0 0 0 3px #8a6a3a,0 0 20px #39ff14;animation:sbRoot 2.6s ease-in-out infinite}
 @keyframes sbRoot{50%{box-shadow:inset 0 0 0 3px #8a6a3a,0 0 34px #39ff14}}

@@ -27,8 +27,8 @@ export function runAddictTests(){T.length=0;
  t('заморозка: заряд за 25 наборов, снятие сдвигает дедлайн рейда',()=>{const root={},G=G0();A.adAfter(root,G,{cls:'TRASH',m:0},N0,{dayN:25,rnd:()=>.99});const a=root.ad;if(a.frz.ch!==1)return false;A.raidStart(root,N0);const dl=a.raid.dl;A.freezeOn(root,N0);A.freezeOff(root,N0+60000);return a.frz.ch===0&&a.raid.dl===dl+60000});
  t('разгон: без «Принять» награды нет',()=>{const root={},G=G0();return !A.adAfter(root,G,{cls:'TRASH',m:0},N0,{dayN:5,rnd:()=>.99}).warm});
  t('разгон: вызов раз в день, тестировщику — всегда',()=>{const root={};const a=A.warmOffer(root,N0,0);A.warmAnswer(root,N0,false);return a&&!A.warmOffer(root,N0+1,0)&&A.warmOffer(root,N0+1,0,true)&&!A.warmOffer({},N0,3)&&A.warmOffer(root,N0+864e5,0)});
- t('разгон: ×3 на первые 5 наборов, кроме BOOKED/DISCOVERY',()=>{const root={};A.warmAnswer(root,N0,true);const r=A.withAd({},root,N0,'',2),r5=A.withAd({},root,N0,'',5);return r.x.TRASH===3&&r.m.TALK===3&&!r.x.BOOKED&&!r.m.DISCOVERY&&!(r5.x.TRASH>1)});
- t('разгон: 5 наборов дают деньги один раз',()=>{const root={},G=G0();A.warmAnswer(root,N0,true);const o=A.adAfter(root,G,{cls:'TRASH',m:0},N0,{dayN:5,rnd:()=>.99});const o2=A.adAfter(root,G,{cls:'TRASH',m:0},N0+1,{dayN:6,rnd:()=>.99});return o.warm&&o.warm.money>0&&!o2.warm});
+ t('разгон: ×3 на первые 5 наборов, кроме BOOKED/DISCOVERY',()=>{const root={};A.warmAnswer(root,N0,true);const r=A.withAd({},root,N0,'',2);A.ensure(root).warm.calls=5;const r5=A.withAd({},root,N0,'',5);return r.x.TRASH===3&&r.m.TALK===3&&!r.x.BOOKED&&!r.m.DISCOVERY&&!(r5.x.TRASH>1)});
+ t('разгон: 5 наборов дают деньги один раз',()=>{const root={},G=G0();A.warmAnswer(root,N0,true);A.ensure(root).warm.calls=4;const o=A.adAfter(root,G,{cls:'TRASH',m:0},N0,{dayN:5,rnd:()=>.99});const o2=A.adAfter(root,G,{cls:'TRASH',m:0},N0+1,{dayN:6,rnd:()=>.99});return o.warm&&o.warm.money>0&&!o2.warm});
  t('рейд: деньги уходят в буфер, на 100 — вывод ×1.5',()=>{const root={},G=G0();A.ensure(root).pity.at=9999;A.raidStart(root,N0);let m=G.money,last;for(let i=0;i<100;i++){G.money+=10;last=A.adAfter(root,G,{cls:'TRASH',m:10},N0+i*1000,{dayN:0,rnd:()=>.99})}return last.raid&&last.raid.extracted===1500&&G.money===m+1500&&!root.ad.raid});
  t('рейд: просрочка — буфер сгорает',()=>{const root={},G=G0();A.raidStart(root,N0);G.money+=50;A.adAfter(root,G,{cls:'TRASH',m:50},N0,{dayN:1,rnd:()=>.99});const r=A.raidCheck(root,G,N0+999999);return r&&r.burned===50&&G.money===1000});
  t('Ночная чистка: первый запуск не наказывает; прогноз равен списанию',()=>{const root={days:{}},G=G0();A.nightly(root,G,N0);const d1=N0+864e5;root.days[A.dayKeyOf?A.dayKeyOf(N0):Object.keys(root.days)[0]||'x']=0;
@@ -58,7 +58,7 @@ export function runAddictTests(){T.length=0;
  t('исходы: окно, маска, сброс 50 мин, линия 4 работает только с района 7, слот утра',()=>{const save={story:{ch:{b3:'free',b10:'air',b4:'hold',b6:'am'}}},G=newState(N0);G.district=5;
    const at9=Date.UTC(2026,0,5,15),at14=Date.UTC(2026,0,5,20);   // 9:00 и 14:00 по Central (кусок 28: слоты по часам лидов)
   const m=AL.withAllies({},save,G,at9),m2=AL.withAllies({},save,G,at14);G.district=7;const m3=AL.withAllies({},save,G,at14);
-   const s2={story:{ch:{b3:'mask'}}};return m.fast===5&&m.maxGap===50&&!m.m.CALLBACK&&Math.abs(m3.m.CALLBACK-1.2)<1e-9&&Math.abs(m.xAll-1.1)<1e-9&&!m2.xAll&&Math.abs(AL.withAllies({},s2,G).m.TALK-1.08)<1e-9});
+   const s2={story:{ch:{b3:'mask'}}};return !m.fast&&m.maxGap===50&&!m.m.CALLBACK&&Math.abs(m3.m.CALLBACK-1.2)<1e-9&&Math.abs(m.xAll-1.1)<1e-9&&!m2.xAll&&Math.abs(AL.withAllies({},s2,G).m.TALK-1.08)<1e-9});
  t('исходы: Менеджер по встречам района, Барон по выбору в Шпиле, донос только после «сдать», старое «ally» читается',()=>{
    const a={story:{ch:{},dc:{5:{n:40,met:3}}}},b={story:{ch:{},dc:{5:{n:40,met:1}}}},G=newState(N0);AL.choose(a,G,5);AL.choose(b,G,5);
    const c={story:{ch:{b8:'city'}}},e={story:{ch:{b8:'gold'}}};AL.choose(c,G,9);AL.choose(e,G,9);

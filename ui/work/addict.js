@@ -26,7 +26,7 @@ export function lootHelp(L){if(!L)return'';const P=[],why=[];
  P.push(`<p><b>${esc(L.n)}</b> · ${TIERN[L.r]||''}. ${esc(L.t)}.</p>`);
  if(L.xAll)why.push(`больше XP за каждый статус: район проходится быстрее`);if(L.mAll)why.push(`больше денег за каждый статус: на них покупаются вещи для базы`);
  if(L.x)why.push(`больше XP только за ${Object.keys(L.x).map(k=>CLSN[k]||k).join(' и ')}`);if(L.m)why.push(`больше денег только за ${Object.keys(L.m).map(k=>CLSN[k]||k).join(' и ')}`);
- if(L.fast)why.push(`дольше окно серии: можно чуть дольше ставить статус, и серия не сгорит`);if(L.luck)why.push(`Шум на линии ловится чаще`);if(L.sigK)why.push(`Сигнал копится быстрее. Сигнал тратится в Коммутаторе на постоянные улучшения`);
+ if(L.luck)why.push(`Шум на линии ловится чаще`);if(L.sigK)why.push(`Сигнал копится быстрее. Сигнал тратится в Коммутаторе на постоянные улучшения`);
  if(L.odSec)why.push(`следующий Overdrive длится дольше`);if(L.jack)why.push(`деньги начисляются сразу`);if(L.sigNow)why.push(`Сигнал добавляется сразу, его тратят в Коммутаторе`);
  if(why.length)P.push(`<p><em>Зачем:</em> ${why.join('; ')}.</p>`);
  if(L.relic)P.push(`<p><em>Как работает:</em> это реликвия. Она уже включена и работает всегда, ничего нажимать не надо. Лежит в Рюкзаке, раздел «Реликвии».</p>`);
@@ -88,7 +88,7 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
     <p><b>Лом</b>«Заря-12». Последний ручной коммутатор города. Гараж стоит на том, что от станции осталось. Не трогай гнездо ноль.</p>
     <p><b>Гудок</b>Сигнал из твоих звонков зажигает гнёзда. Каждое гнездо — линия, по которой мне легче работать. Странно: я знаю, куда втыкать штекеры. Руки помнят. У меня нет рук.</p><button data-sw>Понял</button></div>`:''}<div class="adw-sbh"><p class="adw-sub">Ручной пульт из-под брезента в гараже. Сигнал зажигает гнёзда: каждое — новый штекер в линии, следующий дороже. Чем больше гнёзд горит, тем больше Гудок вспоминает. ⓘ у линии — подробно.</p><div class="adw-sig">${SG}<b>${A_.sig.toLocaleString('ru')}</b><small>Сигнал</small></div></div>
    ${boardHtml({tree:A_.tree,sig:A_.sig,info:sbInfo,SG,just:sbJust})}
-   <h4>Память пульта · гнёзд горит ${A.treeSum(save)} из 36</h4><ul class="adw-mem">${A.MEM.map(([n,t])=>A.treeSum(save)>=n?`<li><i>${n}</i>${esc(t)}</li>`:`<li class="lk"><i>${n}</i>· · ·</li>`).join('')}</ul>
+   <h4>Память пульта · гнёзд горит ${A.treeSum(save)} из ${A.TREE.length*(A.TREE_MAX||12)}</h4><ul class="adw-mem">${A.MEM.map(([n,t])=>A.treeSum(save)>=n?`<li><i>${n}</i>${esc(t)}</li>`:`<li class="lk"><i>${n}</i>· · ·</li>`).join('')}</ul>
    ${(()=>{const seen=(save.story&&save.story.seen)||{},got=Object.keys(CLUES).filter(d=>seen['b-'+d+'-clue']);return`<h4>Обрывки той ночи · ${got.length} из ${Object.keys(CLUES).length}</h4><ul class="adw-mem">${Object.keys(CLUES).map(d=>got.includes(d)?`<li><i>${d}</i><span><b>${esc(CLUES[d].n)}.</b> ${esc(CLUES[d].t)}</span></li>`:`<li class="lk"><i>${d}</i>· · · район ${d}</li>`).join('')}</ul>`})()}
    <p class="adw-foot">Бонусы связистов, предметов и улучшений действуют вместе; счастливые часы усиливают их дополнительно.</p>`}
   if(tab==='ops'){const o=A_.ops,cap=o.rooms*A.OPS.roomCap,h=Math.min(12,Math.floor(A_.sigLife/400));
@@ -130,21 +130,26 @@ export function makeAddict({holdDial=()=>{},holdAuto=()=>{},ses,save,persist,toa
   if(!off)for(let i=0;i<26;i++){const q=i/26,tt=D*(1-Math.pow(1-q,.55))*.98;ticks.push(setTimeout(()=>sfx('tick'),tt))}
   setTimeout(finish,D+80);waitMs=D+2400};
  // ---------- перк 1 из 3 ----------
- const perk=opts=>{const w=document.createElement('div');w.className='adp-wrap';w.innerHTML=`<div class="adp"><h3>ГУДОК ПЕРЕСТРАИВАЕТ ЛИНИЮ</h3><p>50 наборов подряд — выбери одно усиление на час</p><div class="adp-c">${opts.map(id=>{const p=A.PERKS3.find(x=>x.id===id);return`<button data-p="${id}"><b>${esc(p.n)}</b><span>${esc(p.t)}</span><em>на 60 мин</em></button>`}).join('')}</div><small>Можно выбрать позже: перк ждёт до следующих 50</small></div>`;
-  document.body.appendChild(w);const done=id=>{if(id){const r=A.pickPerk(save,id,now());if(r.ok){sfx('levelup');toast('★︎ '+r.p.n+' — на час','gold');persist()}}w.remove();render(1);holdDial(false)};
+ const perk=(opts,onDone)=>{const w=document.createElement('div');w.className='adp-wrap';w.innerHTML=`<div class="adp"><h3>ГУДОК ПЕРЕСТРАИВАЕТ ЛИНИЮ</h3><p>50 наборов подряд — выбери одно усиление на час</p><div class="adp-c">${opts.map(id=>{const p=A.PERKS3.find(x=>x.id===id);if(!p)return'';return`<div class="adp-card"><button data-p="${id}"><b>${esc(p.n)}</b><span>${esc(p.t)}</span><em>на 60 мин</em></button>${p.help?`<button class="adp-q" type="button" data-pq="${id}" aria-expanded="false">Что это?</button><p class="adp-help" data-ph="${id}" hidden>${esc(p.help)}</p>`:''}</div>`}).join('')}</div><small>Можно выбрать позже: перк ждёт до следующих 50 · автонабор ждёт выбора</small></div>`;
+  document.body.appendChild(w);let closed=false;const done=id=>{if(closed)return;closed=true;if(id){const r=A.pickPerk(save,id,now());if(r.ok){sfx('levelup');toast('★︎ '+r.p.n+' — на час','gold');persist()}}w.remove();render(1);if(onDone)onDone();else holdDial(false)};
+  w.querySelectorAll('[data-pq]').forEach(q=>q.onclick=e=>{e.stopPropagation();const h=w.querySelector(`[data-ph="${q.dataset.pq}"]`);if(!h)return;h.hidden=!h.hidden;q.setAttribute('aria-expanded',String(!h.hidden));q.textContent=h.hidden?'Что это?':'Скрыть'});
   w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>done(b.dataset.p));w.onclick=e=>{if(e.target===w)done(null)};sfx('chime')};
  // ---------- призрак ----------
  const ghost=(rec)=>{const el=document.getElementById('adx-gh');if(!el)return;const g=A.ghostLine(save,now(),ghI++,rec),show=GG.pass(g);if(!g){el.className='adx-gh';return}if(!show)return;
   el.className='adx-gh on '+g.k;const H=g.h||(g.k==='win'?'Новый рекорд':'Ты против себя'),T=String(g.t).replace(/^РЕКОРД · /,'');el.innerHTML=`<em>${H}</em><span>${T.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>${g.p!=null?`<i><b style="width:${Math.round(Math.min(1,g.p)*100)}%"></b></i>`:''}`;clearTimeout(ghT);ghT=setTimeout(()=>{el.className='adx-gh'},g.k==='win'?10000:8000);if(g.k==='win')sfx('chime')};
  // ---------- после статуса ----------
  const pre=()=>{waitMs=0;if(a().frz.on)unfreeze('статус')};
- const onStatus=(out)=>{const o=out&&out.ad;if(!o)return;if(o.spin)waitMs=450+(fx()==='off'?300:2900)+1200;if(o.spin||o.perk)holdDial(true);
+ const onStatus=(out,opt={})=>{const o=out&&out.ad;if(!o)return;const holdP=!!opt.waitForParty,hasPop=!!(o.spin||o.perk);
+  if(o.spin)waitMs=450+(fx()==='off'?300:2900)+1200;
+  if(hasPop||holdP)holdDial(true);
   if(o.warm){if(warmDone)warmDone({moneyTxt:$m(o.warm.money),sig:o.warm.sig});else toast(`РАЗГОН пройден: +${$m(o.warm.money)} и +${o.warm.sig} Сигнала. Линия прогрелась`,'gold')}
   if(o.freeze)toast(`❄︎ +1 заряд Заморозки (${o.freeze}) — F`);
   for(const x of o.tracks||[])toast(`Цель дня: ${x.name} ${x.n} ✓ — ${x.rt}`,'gold');
   if(o.raid&&o.raid.extracted){toast(`РЕЙД ВЫВЕДЕН: ${$m(o.raid.base)} ×${A.AD.raid.k} = ${$m(o.raid.extracted)}`,'gold');sfx('fanfare')}
   if(o.raid&&o.raid.burned!=null)toast(`Рейд сорвался: буфер ${$m(o.raid.burned)} сгорел`,'bad');
-  if(o.spin)setTimeout(()=>spin(o.spin,o.perk?()=>perk(o.perk):null),450);else if(o.perk)setTimeout(()=>perk(o.perk),600);
+  const launch=()=>{if(o.spin)spin(o.spin,o.perk?()=>perk(o.perk,()=>holdDial(false)):()=>holdDial(false));else if(o.perk)perk(o.perk,()=>holdDial(false));else if(holdP)holdDial(false)};
+  if(holdP){waitMs=Math.max(waitMs,6000);if(typeof opt.waitForParty==='function')opt.waitForParty(launch);else setTimeout(launch,450)}
+  else{if(o.spin)setTimeout(()=>spin(o.spin,o.perk?()=>perk(o.perk):null),450);else if(o.perk)setTimeout(()=>perk(o.perk),600)}
   ghost(out.ghost);render(1)};
  // ---------- Ночная чистка и срыв рейда ----------
  const tick=async()=>{if(a().frz.on&&now()-a().frz.at>=A.AD.freeze.sec*1000)unfreeze('время');const r=ses.adTick(now());persist();if(r.raid)toast(`Рейд сорвался: пауза дольше окна. Буфер ${$m(r.raid.burned)} сгорел`,'bad');
