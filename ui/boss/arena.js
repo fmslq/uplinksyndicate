@@ -55,7 +55,7 @@ export function makeArena(o){ // o: {mount, fx, sfx, G:()=>G, hp:G=>0..1, state:
   if(intro){o.sfx&&o.sfx('fanfare');setTimeout(()=>bubble(DISTRICTS[d-1].boss.line,4200),reduce()?0:1500);setTimeout(()=>el&&el.classList.add('gk-on'),reduce()?0:5200)}
   el.addEventListener('mousemove',e=>{if(reduce())return;el.style.setProperty('--mx',(e.clientX/innerWidth-.5).toFixed(3));el.style.setProperty('--my',(e.clientY/innerHeight-.5).toFixed(3))})};
  // смерть босса: своя у каждого (класс dead + data-d), реплика поражения, дождь монет
- const defeat=(cb)=>{if(!el)return cb&&cb();const X=DISTRICTS[d-1];el.classList.add('dying','flash');o.sfx&&o.sfx('stamp');setTimeout(()=>o.sfx&&o.sfx('fanfare'),160);setTimeout(()=>o.sfx&&o.sfx('ching'),700);setTimeout(()=>o.sfx&&o.sfx('party2'),1300);bubble(X.defeat,3600);parts('crit');setTimeout(()=>{if(el){el.classList.add('flash');parts('crit')}},420);setTimeout(()=>{if(el)parts('crit')},950);
+ const defeat=(cb)=>{if(!el)return cb&&cb();const X=DISTRICTS[d-1];el.classList.add('dying','flash');o.sfx&&o.sfx('bossdie');bubble(X.defeat,3600);parts('crit');setTimeout(()=>{if(el){el.classList.add('flash');parts('crit')}},420);setTimeout(()=>{if(el)parts('crit')},950);
   setTimeout(()=>{el&&el.classList.add('dead')},reduce()?0:900);setTimeout(()=>{close();cb&&cb()},reduce()?600:4200)};
  const close=(now=false)=>{if(!el)return;clearTimeout(tauntT);const n=el;el=null;n.classList.remove('in');n.classList.add('out');setTimeout(()=>n.remove(),now||reduce()?0:300);o.onClose&&o.onClose()};
  const key=e=>{if(!el)return false;if(e.code==='Escape'){close();return true}return false}; // остальные клавиши — в работу (статусы)

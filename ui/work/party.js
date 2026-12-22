@@ -18,6 +18,7 @@ export function makeParty({sfx=()=>{},fx=()=>'full',mount=document.body}){
  const reduce=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const play=(n,onDone)=>{stop();doneCb=onDone||null;const k=partyKind(n),lvl=k==='sprint'?1:k==='hundred'?2:3,T=partyTextFor(n),D=partyMsFor(n),quiet=fx()==='off'||reduce()||document.hidden;
   sfx(k==='sprint'?'levelup':k==='hundred'?'party2':'party3');
+  if(k!=='sprint'&&!quiet){sfx('hundredhit');[0,180,360].slice(0,k==='double'?3:2).forEach(ms=>setTimeout(()=>{const g=document.createElement('i');g.setAttribute('aria-hidden','true');g.style.cssText=`position:fixed;z-index:44;pointer-events:none;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:5px solid rgba(255,230,150,.95);box-shadow:0 0 40px rgba(255,200,80,.9),inset 0 0 30px rgba(255,120,40,.6)`;mount.appendChild(g);g.animate([{transform:'scale(1)',opacity:1},{transform:'scale(40)',opacity:0}],{duration:1300,easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'}).onfinish=()=>g.remove()},ms))}
   banner=document.createElement('div');banner.className='pty-ban l'+lvl+(k==='double'?' dbl':k==='sprint'?' spr':'')+(quiet?' quiet':'');banner.setAttribute('role','status');
   banner.innerHTML=`<b>${n}</b><strong>${T.t}</strong><span>${T.s}</span>`;banner.style.setProperty('--d',D+'ms');mount.appendChild(banner);
   const b=banner;endT=setTimeout(()=>{if(banner===b)finish()},quiet?Math.min(D,2400):D+260);
