@@ -1,57 +1,58 @@
 // Спринт 25: полоска перетекает цветом от холодного к горячему, на 21+ «кипит»; белая черта — призрак лучшего спринта.
 // Вынесено из work.js (там лимит строк). Кусок 34: шкала «сливается» до нуля на новые игровые сутки и при «Закончить смену».
-const SPR_CSS=`/* Накал шкалы спринта: слои и свечение. Живёт в JS, чтобы работало с одним файлом. Всё питается переменными из цикла loop():
-   --sp 0..1, --ph/--ph2 фазы, --hb/--hs/--sat/--lig палитра (светлая холодная → насыщенная горячая → вся радуга), --g свечение. */
-.wk-spr i{overflow:hidden;isolation:isolate}
+const SPR_CSS=`/* Шкала спринта 0–25 (r2p26 v3). Принципы: одно семейство цвета на стадию (холодный пастельный → зелёный → лайм → золото → оранжевый),
+   рост через яркость/насыщенность/свечение, один мягкий блик, «дыхание» и редкая дрожь у самого края. Всё на CSS-анимациях, без покадрового JS.
+   Стадии st1…st5 ставит sprUi() по числу звонков; цвета (--h1/--h2/--sa/--la) плавно переезжают за счёт @property. */
+@property --h1{syntax:'<number>';inherits:true;initial-value:190}
+@property --h2{syntax:'<number>';inherits:true;initial-value:165}
+@property --sa{syntax:'<number>';inherits:true;initial-value:60}
+@property --la{syntax:'<number>';inherits:true;initial-value:64}
+.wk-spr{transition:--h1 .7s ease,--h2 .7s ease,--sa .7s ease,--la .7s ease}
+.wk-spr.drain{transition:none}
+.wk-spr i{overflow:hidden;isolation:isolate;background:linear-gradient(90deg,hsl(var(--h1) calc(var(--sa)*1%) calc(var(--la)*1%)),hsl(var(--h2) calc(var(--sa)*1% + 8%) calc(var(--la)*1% + 6%)))}
 .wk-spr i::before{z-index:2}.wk-spr i::after{z-index:3}
-.wk-spr i s{position:absolute;inset:0;display:block;text-decoration:none;pointer-events:none;z-index:1;border-radius:inherit}
-.wk-spr i .sf-r{background:linear-gradient(90deg,hsl(calc(var(--hb,190) + 0*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 1*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 2*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 3*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 2*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 1*var(--hs,30)) var(--sat,70%) var(--lig,66%)),hsl(calc(var(--hb,190) + 0*var(--hs,30)) var(--sat,70%) var(--lig,66%)));background-size:360px 100%;background-position:calc(var(--ph,0)*1px) 0;opacity:clamp(0,calc((var(--sp,0) - .08)*1.7),.96)}
-.wk-spr i .sf-s{background:linear-gradient(105deg,transparent 0 38%,rgba(255,255,255,.85) 50%,transparent 62%);background-size:140px 100%;background-position:calc(var(--ph2,0)*1px) 0;opacity:clamp(0,calc((var(--sp,0) - .35)*1.6),.8)}
-.wk-spr.live{box-shadow:inset 0 0 0 1px #243024,inset 0 2px 4px rgba(0,0,0,.6),0 0 calc(var(--g,0)*32px) calc(var(--g,0)*5px) hsl(var(--hb,190) 100% 58% / calc(var(--g,0)*.9))}
+.wk-spr i s{position:absolute;top:0;bottom:0;left:0;width:34%;display:block;text-decoration:none;pointer-events:none;z-index:1;opacity:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55) 50%,transparent);transform:translateX(-130%)}
+@keyframes sprSheen{0%{transform:translateX(-130%);opacity:1}55%,100%{transform:translateX(340%);opacity:1}}
+@keyframes sprGlow{0%,100%{box-shadow:inset 0 0 0 1px #243024,inset 0 2px 4px rgba(0,0,0,.6),0 0 6px hsl(var(--h2) 90% 55%/.25)}50%{box-shadow:inset 0 0 0 1px #243024,inset 0 2px 4px rgba(0,0,0,.6),0 0 16px 1px hsl(var(--h2) 95% 58%/.6)}}
+@keyframes sprTremor{0%,84%,100%{transform:none}86%{transform:translate(1px,0)}88%{transform:translate(-1px,.5px)}90%{transform:translate(1px,-.5px)}92%{transform:translate(-.6px,0)}94%{transform:translate(.4px,0)}}
+.wk-spr.st2:not(.pop):not(.drain) i s{animation:sprSheen 3.4s ease-in-out infinite}
+.wk-spr.st3:not(.pop):not(.drain) i s{animation:sprSheen 2.6s ease-in-out infinite}
+.wk-spr.st4:not(.pop):not(.drain) i s{animation:sprSheen 2s ease-in-out infinite}
+.wk-spr.st5:not(.pop):not(.drain) i s{animation:sprSheen 1.5s ease-in-out infinite}
+.wk-spr.st3:not(.pop):not(.drain){animation:sprGlow 3.2s ease-in-out infinite}
+.wk-spr.st4:not(.pop):not(.drain){animation:sprGlow 2.2s ease-in-out infinite}
+.wk-spr.st5:not(.pop):not(.drain){animation:sprGlow 1.4s ease-in-out infinite,sprTremor 4.2s linear infinite}
 .wk-spr-em{position:fixed;z-index:46;pointer-events:none;border-radius:50%}
 .wk-spr-ring{position:fixed;z-index:46;pointer-events:none;border-radius:50%;border:3px solid rgba(255,230,150,.95);box-shadow:0 0 24px rgba(255,200,80,.8),inset 0 0 18px rgba(255,200,80,.5)}`;
 const injectCss=()=>{if(typeof document==='undefined'||document.getElementById('spr-css'))return;const s=document.createElement('style');s.id='spr-css';s.textContent=SPR_CSS;document.head.appendChild(s)};
-export const SPR_H=(p)=>[Math.round(190-p*150),Math.round(165-p*140)];
+export const SPR_H=(p)=>[Math.round(190-p*150),Math.round(165-p*150)];
 // Кадр слива: left — сколько было в шкале, q — время 0..1 (падает с ускорением, как предмет). Чистая функция — для тестов.
 export const drainFrame=(left,q,SPRINT=25)=>{const k=1-Math.pow(Math.max(0,Math.min(1,q)),2.2),n=Math.round(left*k),p=Math.min(1,left*k/SPRINT),[h1,h2]=SPR_H(p);return{n,p,h1,h2}};
 export const sprSpread=sp=>Math.round(30+270*Math.pow(Math.max(0,Math.min(1,(sp-.3)/.7)),1.2)); // разброс оттенков радужного слоя: от 2–3 близких цветов до полной радуги
+// стадия накала 0–5 по числу звонков: 1–6 холодная, 7–12 зелёная, 13–18 золотая, 19–22 оранжевая, 23–24 «белый жар»
+export const sprStage=(n,SPRINT=25)=>{if(!(n>0))return 0;const p=Math.min(1,n/SPRINT);return p<=.24?1:p<=.48?2:p<=.72?3:p<=.9?4:5};
 export const sprHeatLevel=(n,SPRINT=25)=>{const p=Math.min(1,Math.max(0,n)/SPRINT);return p>=.84?3:p>=.56?2:p>=.28?1:0};
 export function makeSprint({d,save,S,J,toast,persistGame,mmss,SPRINT,sfx=()=>{}}){
  injectCss();
  const $=(s,r=document)=>r.querySelector(s);let sprPrev=-1,busy=0;
  const reduce=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- // Плавный накал: один rAF-цикл ведёт сглаженный прогресс sp и фазы, а CSS (k34.css) рисует слои. Никаких ступенек p1/p2/p3.
- let raf=0,sp=0,ph=0,ph2=0,pp=0,last=0,shakeAt=0,shakeEnd=0,shakeAmp=0,shakeLen=300,sparkAt=0,drainP=0;
- const loop=t=>{raf=0;const el=$('#spr');if(!el)return;const st=el.style,dt=last?Math.min(.1,(t-last)/1000):.016;last=t;
-  const live=S.fx!=='off'&&!reduce()&&!document.hidden,n=d.ses.sprint|0,tg=busy?drainP:Math.min(1,n/SPRINT);
-  sp=busy?tg:sp+(tg-sp)*Math.min(1,dt*(tg>sp?2.6:5));if(Math.abs(tg-sp)<.002)sp=tg;
-  st.setProperty('--sp',sp.toFixed(3));if(!busy){const[h1,h2]=SPR_H(sp);st.setProperty('--h1',String(h1));st.setProperty('--h2',String(h2))}
-  if(!live||sp<=0){el.classList.remove('live');if(st.transform)st.transform='';if(sp!==tg)raf=requestAnimationFrame(loop);else last=0;return}
-  el.classList.add('live');
-  ph=(ph+dt*(70+520*Math.pow(sp,1.2)))%360;ph2=(ph2+dt*(110+700*sp))%140;pp+=dt*(.6+2.8*sp)*6.2832;
-  const pl=.5+.5*Math.sin(pp),g=Math.pow(sp,1.6)*(.68+.32*pl),hb=(((195-sp*215+14*Math.sin(t/650))%360)+360)%360,sat=Math.round(68+32*sp),lig=Math.round(68-12*sp);
-  st.setProperty('--ph',ph.toFixed(1));st.setProperty('--ph2',ph2.toFixed(1));st.setProperty('--g',g.toFixed(3));st.setProperty('--hb',hb.toFixed(1));st.setProperty('--hs',String(sprSpread(sp)));st.setProperty('--sat',sat+'%');st.setProperty('--lig',lig+'%');
-  // с 20/25 шкала время от времени дрожит (короткие приступы, чем ближе к 25 — тем чаще и сильнее)
-  if(sp>=.8){const q=(sp-.8)/.2;
-   if(t>=shakeAt&&t>=shakeEnd){shakeLen=260+q*240;shakeEnd=t+shakeLen;shakeAmp=.5+q*1.3;shakeAt=shakeEnd+(1100+Math.random()*2400)*(1.25-q*.6)}
-   if(t<shakeEnd){const k=(shakeEnd-t)/shakeLen;st.transform=`translate(${((Math.random()-.5)*2*shakeAmp*k).toFixed(2)}px,${((Math.random()-.5)*shakeAmp*k).toFixed(2)}px)`}else if(st.transform)st.transform=''}
-  else if(st.transform)st.transform='';
-  // с 12/25 от заливки поднимаются тёплые огоньки (чем выше накал — тем их больше и ярче)
-  if(sp>=.5&&t>=sparkAt){sparkAt=t+Math.max(70,420-sp*340)+Math.random()*120;const f=$('#spr-f'),r=el.getBoundingClientRect(),fr=f?f.getBoundingClientRect():r,e=document.createElement('i');e.className='wk-spr-em';
-   const w=2+Math.random()*(2+sp*2.5),x=fr.left+8+Math.random()*Math.max(4,fr.width-16),c=`hsl(${Math.round(hb+Math.random()*hs*1.2)} 100% ${62+Math.round(sp*10)}%)`;
-   e.style.cssText=`left:${x}px;top:${r.top+r.height*.4}px;width:${w}px;height:${w}px;background:${c};box-shadow:0 0 ${6+sp*8}px ${c}`;document.body.appendChild(e);
-   e.animate([{transform:'translate(0,0) scale(1)',opacity:0},{transform:`translate(${(Math.random()-.5)*10}px,-8px) scale(1)`,opacity:1,offset:.2},{transform:`translate(${(Math.random()-.5)*26}px,${-(16+Math.random()*(18+sp*26))}px) scale(.3)`,opacity:0}],{duration:700+Math.random()*700,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove()}
-  raf=requestAnimationFrame(loop)};
- const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+ // Накал: стадии и цвета ставятся только при смене числа звонков; дальше работают CSS-анимации (никакого покадрового JS — раньше лагало).
+ let emT=0;
+ const setHue=(p,el)=>{const[h1,h2]=SPR_H(p),st=el.style;st.setProperty('--h1',String(h1));st.setProperty('--h2',String(h2));st.setProperty('--sa',String(Math.round(58+42*p)));st.setProperty('--la',String(Math.round(66-14*p)))};
+ // тёплые огоньки от заливки на стадиях 3–5 (редко, по одному)
+ const ember=()=>{const el=$('#spr');if(!el||busy||document.hidden||S.fx==='off'||reduce())return;const stg=sprStage(d.ses.sprint|0,SPRINT);if(stg<3)return;
+  const f=$('#spr-f'),r=el.getBoundingClientRect(),fr=f?f.getBoundingClientRect():r,e=document.createElement('i');e.className='wk-spr-em';const w=2+Math.random()*2,x=fr.left+8+Math.random()*Math.max(4,fr.width-16),c=`hsl(${35+Math.round(Math.random()*20)} 100% ${62+stg*3}%)`;
+  e.style.cssText=`left:${x}px;top:${r.top+r.height*.4}px;width:${w}px;height:${w}px;background:${c};box-shadow:0 0 ${5+stg*2}px ${c}`;document.body.appendChild(e);
+  e.animate([{transform:'translate(0,0) scale(1)',opacity:0},{transform:`translate(${(Math.random()-.5)*8}px,-7px) scale(1)`,opacity:1,offset:.2},{transform:`translate(${(Math.random()-.5)*18}px,${-(14+Math.random()*(8+stg*6))}px) scale(.3)`,opacity:0}],{duration:800+Math.random()*500,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove()};
+ const emTimer=stg=>{clearInterval(emT);emT=0;if(stg>=3)emT=setInterval(ember,stg===3?900:stg===4?560:340)};
  const sprUi=()=>{const el=$('#spr');if(!el||busy)return;const n=d.ses.sprint|0,p=Math.min(1,n/SPRINT),f=$('#spr-f');
-  if(f&&!f.firstChild)f.innerHTML='<s class="sf-r"></s><s class="sf-s"></s>';
-  if(n!==sprPrev){f.style.width=(p*100)+'%';$('#spr-t').textContent=`${n} / ${SPRINT}`;if(n>sprPrev&&sprPrev>=0&&S.fx!=='off'){el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}sprPrev=n}
-  kick();
-  // Белая отметка призрака лучшего спринта показывается только если идёт свежий спринт (spStart валиден и не устарел)
-  const g=$('#spr-g'),best=save.sprintBest,st0=d.ses.spStart,elapsed=st0?Date.now()-st0:-1;
-  const showGhost=!!(best>0&&n>=1&&st0>0&&elapsed>0&&elapsed<=Math.min(best*1.15,45*60e3));
-  if(!showGhost){g.style.display='none';el.classList.remove('ahead','behind');return}
-  const gp=Math.min(SPRINT,SPRINT*elapsed/best);g.style.display='block';g.style.left=(gp/SPRINT*100).toFixed(1)+'%';g.title=`Темп лучшего спринта: ${Math.round(gp)} / ${SPRINT}`;el.classList.toggle('ahead',n>=gp);el.classList.toggle('behind',n<gp)};
+  if(f&&!f.firstChild)f.innerHTML='<s class="sf-s"></s>';
+  if(n!==sprPrev){const stg=sprStage(n,SPRINT);f.style.width=(p*100)+'%';$('#spr-t').textContent=`${n} / ${SPRINT}`;setHue(p,el);
+   for(let k=0;k<=5;k++)el.classList.toggle('st'+k,k===stg);
+   if(n>sprPrev&&sprPrev>=0&&S.fx!=='off'){el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}
+   emTimer(stg);sprPrev=n}
+  // «призрак лучшего спринта» убран: белая черта ползла по времени даже когда ты не звонишь и сбивала с толку
+  const g=$('#spr-g');if(g)g.style.display='none';el.classList.remove('ahead','behind')};
  const sprintFx=ms=>{const el=$('#spr');if(ms&&ms.ms>0&&(!save.sprintBest||ms.ms<save.sprintBest)){const old=save.sprintBest;save.sprintBest=ms.ms;persistGame();if(old)setTimeout(()=>toast('Лучший спринт: '+mmss(ms.ms/1000)+' (было '+mmss(old/1000)+')','gold'),1600)}
   if(!el||S.fx==='off')return;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');const r=el.getBoundingClientRect(),W=['CLEAR!','SMASHED!','BOOM!','NICE!','ON FIRE!','НЕ ОСТАНАВЛИВАЙСЯ'],cx=r.left+r.width/2,cy=r.top+r.height/2;
   sfx('sprintblast');
@@ -67,9 +68,9 @@ export function makeSprint({d,save,S,J,toast,persistGame,mmss,SPRINT,sfx=()=>{}}
  // слив шкалы: left — сколько было. Ждёт, пока закрыты окна (итог смены и т. п.), чтобы анимацию было видно.
  const drain=(left,why)=>{if(!(left>0))return;let tries=0;const go=()=>{if(document.querySelector('.wk-ov.open')&&++tries<150){setTimeout(go,400);return}
    const el=$('#spr'),f=$('#spr-f'),t=$('#spr-t'),g=$('#spr-g');if(!el||!f){sprPrev=-1;return}
-   const quick=S.fx==='off'||reduce()||document.hidden,D=quick?350:1500,t0=performance.now();busy=1;drainP=Math.min(1,left/SPRINT);kick();el.classList.add('drain');el.classList.remove('ahead','behind');if(g)g.style.display='none';
+   const quick=S.fx==='off'||reduce()||document.hidden,D=quick?350:1500,t0=performance.now();busy=1;clearInterval(emT);emT=0;el.classList.add('drain');for(let k=0;k<=5;k++)el.classList.remove('st'+k);el.classList.remove('ahead','behind');if(g)g.style.display='none';
    if(!quick)sfx('whoosh');
    const done=()=>{if(!busy)return;busy=0;el.classList.remove('drain');sprPrev=-1;sprUi();toast(why==='shift'?'Смена закрыта: неполный спринт сгорел, шкала с нуля':'Новые игровые сутки: шкала спринта с нуля')};
-   const step=now=>{if(!busy)return;const q=Math.min(1,(now-t0)/D),fr=drainFrame(left,q,SPRINT);f.style.width=(fr.p*100)+'%';drainP=fr.p;el.style.setProperty('--h1',String(fr.h1));el.style.setProperty('--h2',String(fr.h2));t.textContent=fr.n+' / '+SPRINT;if(q<1)requestAnimationFrame(step);else done()};
+   const step=now=>{if(!busy)return;const q=Math.min(1,(now-t0)/D),fr=drainFrame(left,q,SPRINT);f.style.width=(fr.p*100)+'%';setHue(fr.p,el);t.textContent=fr.n+' / '+SPRINT;if(q<1)requestAnimationFrame(step);else done()};
    if(quick)setTimeout(done,D);else{requestAnimationFrame(step);setTimeout(done,D+400)}};setTimeout(go,why==='shift'?200:0)};
  return{ui:sprUi,fx:sprintFx,drain,busy:()=>!!busy}}

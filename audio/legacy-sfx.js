@@ -14,15 +14,23 @@ function noise(t,d,g,fc,q){const a=ac();if(!a)return;if(!NB){NB=a.createBuffer(1
  v.gain.setValueAtTime(Math.max(.0002,g*VOL),T);v.gain.exponentialRampToValueAtTime(.0001,T+d);s.connect(f);f.connect(v);v.connect(a.destination);s.start(T,Math.random());s.stop(T+d+.03)}
 const coinTick=i=>{const f=1318*Math.pow(1.122,i*2);tone(f,0,.06,"square",.026,f*1.33);tone(f*1.5,.035,.1,"sine",.026)};
 const xpTick=i=>{const f=784*Math.pow(1.122,i*2);tone(f,0,.09,"triangle",.04,f*1.5);tone(f*2,.05,.07,"sine",.02)};
+let prsN=0,prsT=0;const prsP=()=>{const n=Date.now();prsN=n-prsT<2200?Math.min(prsN+1,8):0;prsT=n;setPitch(Math.pow(1.0595,prsN))};
 const SND={
  rewardsoft(){tone(660,0,.12,"sine",.055);tone(880,.075,.16,"sine",.035)},
  // полёт наград: тик монеты ($) и кристалла (XP) на каждом попадании, тон растёт от 0 к 3; финальный «звяк» и большой аккорд для крупных статусов
  coin0(){coinTick(0)},coin1(){coinTick(1)},coin2(){coinTick(2)},coin3(){coinTick(3)},
  xpt0(){xpTick(0)},xpt1(){xpTick(1)},xpt2(){xpTick(2)},xpt3(){xpTick(3)},
  // нажатие статуса: короткий «удар» в момент клика, плотнее с весом статуса (мусор — глухой тык, разговор — поп с подъёмом, встреча — удар + арпеджио)
- prslow(){tone(180,0,.07,"sine",.35,90);noise(0,.03,.12,2500,1)},
- prsmid(){tone(140,0,.09,"sine",.45,60);noise(0,.04,.18,3500,1);tone(660,.03,.12,"triangle",.14,990);tone(990,.07,.12,"sine",.1,1320)},
- prsbig(){tone(70,0,.28,"sine",.75,35);noise(0,.07,.32,2200,.9);[784,988,1175,1568].forEach((f,i)=>tone(f,.04+i*.05,.16,"triangle",.12));tone(2349,.24,.45,"sine",.09)},
+ // нажатие статуса: у каждой группы по 2–4 варианта (вариант выбирается по номеру статуса, поэтому у статуса «свой» звук), все яркие и чистые.
+ // Серия быстрых нажатий поднимает тон (до +8 полутонов), пауза больше 2 с сбрасывает: как у комбо-счётчика в играх.
+ prslow0(){prsP();tone(784,0,.15,"triangle",.24,740);tone(1568,0,.07,"sine",.08);noise(0,.012,.14,6500,2)},
+ prslow1(){prsP();tone(587,0,.09,"sine",.22,660);tone(880,.055,.13,"sine",.22,990);noise(.055,.01,.08,7000,2)},
+ prslow2(){prsP();tone(330,0,.07,"square",.1,220);noise(0,.025,.2,3200,1.5);tone(1760,.035,.12,"triangle",.09);tone(2349,.07,.1,"sine",.05)},
+ prslow3(){prsP();noise(0,.09,.14,2400,.6);tone(440,0,.11,"sine",.22,880);tone(1320,.07,.09,"triangle",.08)},
+ prsmid0(){prsP();tone(523,0,.1,"triangle",.28);tone(784,.06,.12,"triangle",.26);tone(1047,.12,.24,"triangle",.24);tone(2093,.12,.15,"sine",.06);noise(0,.02,.16,5000,1.5)},
+ prsmid1(){prsP();tone(659,0,.08,"square",.1,988);tone(988,.05,.13,"triangle",.24);tone(1319,.1,.24,"sine",.22);tone(1976,.16,.22,"sine",.08);noise(.1,.015,.1,6500,2)},
+ prsbig0(){prsP();tone(70,0,.3,"sine",.8,35);noise(0,.07,.34,2200,.9);[784,988,1175,1568].forEach((f,i)=>tone(f,.04+i*.05,.18,"triangle",.15));tone(2349,.25,.5,"sine",.1)},
+ prsbig1(){prsP();tone(90,0,.22,"sine",.7,40);noise(0,.05,.4,1800,.8);tone(1175,.03,.2,"sawtooth",.1,1760);[1319,1760,2349].forEach((f,i)=>tone(f,.08+i*.045,.3,"sine",.14));for(let i=0;i<5;i++)noise(.15+i*.04,.03,.09,7500,3)},
  // 25 подряд: нарастание → удар → россыпь; 100: бас-дроп и тарелка; смерть босса: тяжёлый взрыв и тёмный аккорд (без «детского» веселья)
  sprintblast(){tone(220,0,.5,"sawtooth",.08,1800);noise(0,.5,.1,1400,.6);tone(60,.5,.7,"sine",.95,26);noise(.5,.45,.34,900,.4);noise(.5,.06,.4,4000,.8);[1047,1319,1568,2093,2637,3136].forEach((f,i)=>tone(f,.55+i*.06,.22,"triangle",.15));for(let i=0;i<10;i++)noise(.6+i*.05,.04,.1,7500,3);tone(3520,.95,.7,"sine",.08)},
  hundredhit(){tone(45,0,1,"sine",.95,24);tone(110,0,.55,"sawtooth",.2,50);noise(0,1.3,.3,6500,.3);noise(0,.1,.45,2500,.7);[0,.3,.6].forEach(t=>tone(1568+t*500,t+.08,.5,"sine",.07))},
