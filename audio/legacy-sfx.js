@@ -12,8 +12,15 @@ function tone(f,t,d,ty,g,f2){const a=ac();if(!a)return;const T=a.currentTime+t,o
 function noise(t,d,g,fc,q){const a=ac();if(!a)return;if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const b=NB.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}
  const T=a.currentTime+t,s=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();s.buffer=NB;f.type="bandpass";f.frequency.value=fc;f.Q.value=q||1;
  v.gain.setValueAtTime(Math.max(.0002,g*VOL),T);v.gain.exponentialRampToValueAtTime(.0001,T+d);s.connect(f);f.connect(v);v.connect(a.destination);s.start(T,Math.random());s.stop(T+d+.03)}
+const coinTick=i=>{const f=1318*Math.pow(1.122,i*2);tone(f,0,.06,"square",.026,f*1.33);tone(f*1.5,.035,.1,"sine",.026)};
+const xpTick=i=>{const f=784*Math.pow(1.122,i*2);tone(f,0,.09,"triangle",.04,f*1.5);tone(f*2,.05,.07,"sine",.02)};
 const SND={
  rewardsoft(){tone(660,0,.12,"sine",.055);tone(880,.075,.16,"sine",.035)},
+ // полёт наград: тик монеты ($) и кристалла (XP) на каждом попадании, тон растёт от 0 к 3; финальный «звяк» и большой аккорд для крупных статусов
+ coin0(){coinTick(0)},coin1(){coinTick(1)},coin2(){coinTick(2)},coin3(){coinTick(3)},
+ xpt0(){xpTick(0)},xpt1(){xpTick(1)},xpt2(){xpTick(2)},xpt3(){xpTick(3)},
+ rewardland(){tone(1175,0,.1,"sine",.05);tone(1760,.05,.18,"sine",.04)},
+ rewardbig(){noise(0,.05,.14,6500,1);[1047,1319,1568,2093].forEach((f,i)=>tone(f,i*.045,.3,"triangle",.08));tone(3136,.2,.4,"sine",.05)},
  // кусок 26в: предупреждение о норме — чем дольше не звонишь, тем неприятнее (0 — мягкий сигнал, 3 — резкая сирена)
  warn0(){tone(440,0,.22,"triangle",.22);tone(349,.22,.3,"triangle",.2)},
  warn1(){tone(311,0,.3,"square",.12);tone(440,0,.3,"square",.1);tone(294,.32,.38,"square",.12);tone(415,.32,.38,"square",.1)},

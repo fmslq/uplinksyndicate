@@ -356,9 +356,7 @@ body[data-stamp=gold] .wk-stamp{border-color:#ffd45a;box-shadow:0 0 0 3px #7a520
 .wk-spr b{position:absolute;inset:0;display:grid;place-items:center;font:700 11.5px var(--ct-mono);font-variant-numeric:tabular-nums;letter-spacing:.12em;color:#fff;text-shadow:0 1px 3px #000c}
 .wk-spr u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;opacity:.65;box-shadow:0 0 8px #fff;border-radius:2px;display:none;transition:left .25s linear;z-index:2}
 .wk-spr.ahead i{box-shadow:0 0 14px hsl(var(--h2) 90% 55%);filter:saturate(1.4) brightness(1.12)}.wk-spr.behind i{filter:saturate(.5) brightness(.75)}
-.wk-spr.heat i{background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 10px,rgba(255,255,255,.24) 10px 20px),linear-gradient(90deg,hsl(var(--h1) 85% 48%),hsl(var(--h2) 92% 58%));background-size:28px 100%,100% 100%;animation:wkSprFlow .8s linear infinite}
-.wk-spr.heat{animation:wkSprBreathe 2.2s ease-in-out infinite}
-.wk-spr.tick i{animation:wkSprTick .45s ease-out}.wk-spr.heat.tick i{animation:wkSprFlow .8s linear infinite,wkSprTick .45s ease-out}
+.wk-spr.tick i{animation:wkSprTick .45s ease-out}
 .wk-spr.pop{animation:wkSprPop 1.6s ease-out}.wk-spr.pop i{filter:brightness(1.7) saturate(1.3)}
 @keyframes wkSprFlow{to{background-position:28px 0,0 0}}
 @keyframes wkSprBreathe{0%,100%{box-shadow:inset 0 0 0 1px #243024,0 0 6px rgba(255,140,40,.35)}50%{box-shadow:inset 0 0 0 1px #6b3a12,0 0 18px rgba(255,190,80,.7)}}
