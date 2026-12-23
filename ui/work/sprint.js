@@ -12,9 +12,6 @@ const SPR_CSS=`/* Шкала спринта 0–25 (r2p26 v3). Принципы:
 .wk-spr i{overflow:hidden;isolation:isolate;background:linear-gradient(90deg,hsl(var(--h1) calc(var(--sa)*1%) calc(var(--la)*1%)),hsl(var(--h2) calc(var(--sa)*1% + 8%) calc(var(--la)*1% + 6%)))}
 .wk-spr i::before{z-index:2}.wk-spr i::after{z-index:3}
 .wk-spr i s{position:absolute;top:0;bottom:0;left:0;width:34%;display:block;text-decoration:none;pointer-events:none;z-index:1;opacity:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55) 50%,transparent);transform:translateX(-130%)}
-/* ячейки: 25 делений, залитые «горят», с зазорами */
-.wk-spr{z-index:0}
-.wk-spr::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(90deg,transparent 0 calc(4% - 1.5px),rgba(5,8,6,.55) calc(4% - 1.5px) 4%)}
 .wk-spr b{z-index:2}
 /* энергия внутри заливки: косые полосы плывут вправо (только transform → дёшево); с ростом стадии быстрее и ярче */
 .wk-spr i s.sf-e{left:-28px;width:calc(100% + 28px);background:linear-gradient(105deg,transparent 0 34%,rgba(255,255,255,.26) 50%,transparent 66% 100%);background-size:28px 100%;background-repeat:repeat-x;transform:none;opacity:0}

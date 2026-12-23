@@ -1,19 +1,29 @@
 // Мелкий «сок» рабочей панели (r2p26): ничего не меняет в логике, только реакция интерфейса.
 //  1) нажатие статуса (мышь и горячие клавиши 1–9/буквы): круговая волна цвета статуса от точки нажатия + «вдавливание» кнопки-клавиши;
 //  2) число серии и счёт «сегодня» подпрыгивают и вспыхивают, когда растут;
-//  3) пока идёт звонок, от пилюли «НА ЛИНИИ» раз в пару секунд расходится тонкое кольцо-«радар»; при смене лида название и номер на миг вспыхивают и «встают» на место
-//  4) полоса пути к боссу раз в несколько секунд пропускает блик; кнопки статусов мягко приподнимаются при наведении.
+//  3) пилюля «НА ЛИНИИ» дышит мягче и медленнее; полоса пути к боссу раз в несколько секунд пропускает блик; кнопки статусов мягко приподнимаются при наведении.
 // Всё на WAAPI/CSS-transform, выключается при fx=off и prefers-reduced-motion.
-const CSS=`.wk-st{transition:transform .12s var(--ct-ease,ease),filter .12s}
+import {CSS2,makeSeries,makeRewardFx,makeSummaryFx} from './juice2.js';
+import {MORE_CSS,makeOneMore} from './onemore.js';
+const CSS=`/* ---- тактильные кнопки: «клавиша» с нижней гранью и тенью, вдавливается при нажатии ---- */
+.wk .wk-st:not(.cur){box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 26%,#1a211c),inset 0 -3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.6),0 7px 12px rgba(0,0,0,.35)}
+.wk .wk-st:not(.cur):hover:not(:active){box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,#1a211c),inset 0 -3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.6),0 7px 14px rgba(0,0,0,.35),0 0 16px color-mix(in srgb,var(--c) 30%,transparent)}
+.wk .wk-st:not(.cur):active{transform:translateY(3px);box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,#1a211c),inset 0 -1px 0 rgba(0,0,0,.4),0 0 0 rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.3)}
+/* ---- стекло: панели чуть прозрачные с размытием и тонкой кромкой света ---- */
+.wk .ct-panel{--k-s1:rgba(14,19,16,.74);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2)}
+.wk .ct-panel::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 30%,transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+.wk-st{transition:transform .12s var(--ct-ease,ease),filter .12s}
 .wk-st:hover:not(:active){transform:translateY(-1px)}
 .wk-rip-w{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
 .wk-rip{position:absolute;border-radius:50%;pointer-events:none}
 .wk-dist .bar{position:relative;overflow:hidden}
 .wk-dist .bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);animation:wkBarSheen 5s ease-in-out infinite;pointer-events:none}
+@keyframes wkLiveSoft{0%,100%{box-shadow:inset 0 0 0 1px rgba(58,215,255,.55),0 0 14px rgba(58,215,255,.16),inset 0 0 12px rgba(58,215,255,.08)}50%{box-shadow:inset 0 0 0 1px rgba(58,215,255,.72),0 0 22px rgba(58,215,255,.3),inset 0 0 16px rgba(58,215,255,.14)}}
+.wk .wk-dial.on{animation:wkLiveSoft 4s ease-in-out infinite}
 @keyframes wkBarSheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
-@media (prefers-reduced-motion:reduce){.wk-dist .bar::after{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.wk-dist .bar::after,.wk .wk-dial.on{animation:none}}`+CSS2+MORE_CSS;
 export const numIn=(s,re)=>{const m=re.exec(String(s||''));return m?+m[1]:null};
-export function makePolish({fx}){
+export function makePolish({fx,api}){
  if(typeof document==='undefined')return{};
  if(!document.getElementById('wk-polish')){const s=document.createElement('style');s.id='wk-polish';s.textContent=CSS;document.head.appendChild(s)}
  const reduced=()=>fx()==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,14 +41,5 @@ export function makePolish({fx}){
   new MutationObserver(()=>{const v=numIn(el.textContent,re);if(v!=null&&last!=null&&v>last)pop(el,big);if(v!=null)last=v}).observe(el,{childList:true,subtree:true,characterData:true})};
  watch('#sk-n',/СЕРИЯ\s+(\d+)/,true);watch('#day',/сегодня\s+(\d+)/,false);
 
- // «радар» на линии: отдельные кольца, не зависят от старых анимаций кнопки
- setInterval(()=>{const b=document.getElementById('b-dial');if(!b||!b.classList.contains('on')||reduced()||document.hidden)return;const r=b.getBoundingClientRect();if(!r.width)return;
-  const g=document.createElement('i');g.setAttribute('aria-hidden','true');g.style.cssText=`position:fixed;z-index:40;pointer-events:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:999px;border:2px solid rgba(58,215,255,.7);box-shadow:0 0 14px rgba(58,215,255,.45)`;document.body.appendChild(g);
-  g.animate([{transform:'scale(1)',opacity:.75},{transform:`scale(${1+22/r.width*2},${1+22/r.height*2})`,opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'}).onfinish=()=>g.remove()},2400);
- // появление лида: только когда реально сменилось название (перерисовки по таймеру ничего не запускают)
- const lead=()=>{const box=document.getElementById('lead');if(!box){setTimeout(lead,600);return}let last='';
-  new MutationObserver(()=>{const h=box.querySelector('.wk-biz'),n=box.querySelector('.wk-num');if(!h)return;const name=h.textContent.trim();if(!name||name===last)return;const first=!last;last=name;if(first||reduced())return;
-   h.animate([{transform:'translateY(6px)',opacity:.2,filter:'brightness(2.2)',letterSpacing:'.07em'},{transform:'translateY(0)',opacity:1,filter:'brightness(1)',letterSpacing:'.02em'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'});
-   n&&n.animate([{opacity:.2,filter:'brightness(2.4) drop-shadow(0 0 8px rgba(58,215,255,.9))'},{opacity:1,filter:'none'}],{duration:520,delay:90,easing:'ease-out',fill:'backwards'})}).observe(box,{childList:true,subtree:true})};
- lead();
+ makeSeries({fx});makeRewardFx({fx});makeSummaryFx({fx});if(api)makeOneMore({api,fx});
  return{ripple,pop}}

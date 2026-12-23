@@ -48,6 +48,17 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
    ${crest(i,s)}<b>${esc(name)}</b>${lk?'':`<em>${ms.pct(d)}%</em>`}${d===ms.cur&&bossState(o.G())!=='scenery'?`<span class="wm-boss${laterOn(o.G())?' wait':''}" title="${esc(DIST[i][3])}${laterOn(o.G())?' ждёт боя':' в бою'}">${bossSvg(d,{phase:0})}</span>`:''}</button>`};
  const riddle=()=>{const d=nextHid();if(d>12)return'';const [x,y,R]=NODES[d-1];return`<div class="wm-rd" style="left:${x}px;top:${y+R*.35}px"><i>${esc(RIDDLES[d-1])}</i></div>`};
  const embers=()=>{const r=rng(5);let s='';for(let d=ms.cur+1;d<=12;d++){const [x,y,R]=NODES[d-1];for(let k=0;k<3;k++)s+=`<i class="wm-e" style="left:${Math.round(x+(r()-.5)*R*1.6)}px;top:${Math.round(y+(r()-.5)*R)}px;--dl:${(r()*6).toFixed(1)}s;--du:${(4+r()*4).toFixed(1)}s"></i>`}return s};
+ // живая карта (r2p26): огни машин по открытым дорогам между видимыми районами (под туманом, поэтому в закрытых местах их нет) и мерцание огней в захваченных районах
+ const lights=()=>{const r=rng(11);let s='';for(let d=1;d<=Math.min(12,ms.cur);d++){if(!vis(d))continue;const [x,y,R]=NODES[d-1];for(let k=0;k<7;k++){const a=r()*6.283,q=.25+r()*.55;s+=`<i class="wm-lt" style="left:${Math.round(x+Math.cos(a)*R*q)}px;top:${Math.round(y+Math.sin(a)*R*q*.7)}px;--dl:${(r()*5).toFixed(1)}s;--du:${(2.5+r()*3.5).toFixed(1)}s"></i>`}}return s};
+ let trafSig='';
+ const traffic=()=>{const host=$('.wm-traf');if(!host)return;if(reduce()){host.innerHTML='';trafSig='';return}
+  const roadsOn=[];for(let k=1;k<12;k++){if(!vis(k)||!vis(k+1))continue;if(BRIDGES[k+1]&&ms.bridge(k+1)!=='open')continue;roadsOn.push(k)}
+  const sig=roadsOn.join(',');if(sig===trafSig)return;trafSig=sig;
+  host.innerHTML=roadsOn.map(k=>`<path id="wt${k}" d="${segD(k,k+1)}" fill="none" stroke="none"/>`).join('');let s='';const r=rng(23);
+  for(const k of roadsOn){const p=host.querySelector('#wt'+k);const L=p?p.getTotalLength():0;if(!(L>60))continue;
+   [[0,'#ffeab0'],[1,'#ff6a5a']].concat(L>700?[[0,'#ffeab0']]:[]).forEach(([rev,col])=>{const dur=Math.max(11,L/55+r()*4),off=(r()*dur).toFixed(1);
+    s+=`<g opacity="0"><circle r="15" fill="${col}" opacity=".16"/><circle r="4.5" fill="${col}"/><animateMotion dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite" ${rev?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}><mpath href="#wt${k}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite"/></g>`})}
+  host.insertAdjacentHTML('beforeend',s)};
  const doneD=()=>{let d='';for(let k=1;k<ms.cur;k++)if(ms.bridge(k+1)==='open')d+=segD(k,k+1);return d};
  // значки мостов: готов — пульсирующая кнопка «Открыть мост», нет прохода — замок с названием прохода
  const bmark=d=>{const st=ms.bridge(d),B=BRIDGES[d];if(!B||st==='open'||st==='locked')return'';const [x,y]=midOf(d),k=keyFor(d);
@@ -67,8 +78,9 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
     <svg class="wm-r" viewBox="0 0 ${WORLD.w} ${WORLD.h}" width="${WORLD.w}" height="${WORLD.h}" aria-hidden="true"></svg>
     <canvas class="wm-bmp" width="8" height="8"></canvas>
     <svg class="wm-tr" viewBox="0 0 ${WORLD.w} ${WORLD.h}" width="${WORLD.w}" height="${WORLD.h}" aria-hidden="true"></svg>
+    <svg class="wm-traf" viewBox="0 0 ${WORLD.w} ${WORLD.h}" width="${WORLD.w}" height="${WORLD.h}" aria-hidden="true"></svg>
     <canvas class="wm-fog b" width="900" height="600"></canvas><canvas class="wm-fog d" width="900" height="600"></canvas>
-    <div class="wm-fx">${embers()}</div>
+    <div class="wm-fx">${embers()}${reduce()?'':lights()}</div>
     <div class="wm-mk">${NODES.map((_,i)=>marker(i+1)).join('')}${riddle()}<div id="wm-bms"></div></div>
     <div class="wm-cl" id="wm-cl">${caller()}</div>
    </div></div>
@@ -201,7 +213,7 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
   return`<small>${b==='scenery'?'ТЕКУЩАЯ ЦЕЛЬ':b==='boss'?'ФАЗА БОССА':'ФИНАЛЬНЫЙ УДАР'}</small><b>${b==='scenery'?`Захвати ${esc(D[0])}`:b==='boss'?`${esc(D[3])} вышел из тени`:`Добей ${esc(D[3])}`}</b>
    <span>${b==='finish'?'Нужен BOOKED или DISCOVERY':`осталось ${num(left)} XP`}</span>${ms.reveal.length?`<em>Новый район открыт!</em>`:NODES.some((_,i)=>ms.bridge(i+1)==='ready')?`<em>Мост готов — нажми на него</em>`:''}${laterOn(G)&&o.onFight?`<button class="wm-fight" id="wm-fight">Босс ждёт — досье и бой</button>`:''}`};
  const listHtml=()=>NODES.map((_,i)=>{const d=i+1,s=ms.state(d),lk=s==='locked';return`<button class="wm-li st-${s} ${d===sel?'on':''}" data-d="${d}">${crest(i,s)}<b>${d}. ${esc(lk?'???':DIST[i][0])}</b><span>${lk?ST[s]:ms.pct(d)+'%'}</span></button>`}).join('');
- const refresh=()=>{if(!el)return;S();const inf=o.info();$('#wm-tot').textContent=`КОНГЛОМЕРАТ · район ${ms.cur} из 12 · вся карта ${total()}%`;
+ const refresh=()=>{if(!el)return;S();traffic();const inf=o.info();$('#wm-tot').textContent=`КОНГЛОМЕРАТ · район ${ms.cur} из 12 · вся карта ${total()}%`;
   $('#wm-stats').innerHTML=`<span><small>Уровень</small><b>${esc(inf.lvl)}</b></span><span><small>XP</small><b>${num(inf.xp)}</b></span><span><small>Деньги</small><b class="m">${esc(inf.money)}</b></span>`;
   $('#wm-goal').innerHTML=goalHtml();{const bm=$('#wm-bms');if(bm)bm.innerHTML=NODES.slice(1).map((_,k)=>bmark(k+2)).join('')}card.innerHTML=cardHtml(sel);$('#wm-list').innerHTML=listHtml();placeRing();
   el.querySelectorAll('.wm-m').forEach(m=>m.classList.toggle('on',+m.dataset.d===sel));el.querySelectorAll('[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===ms.theme));
