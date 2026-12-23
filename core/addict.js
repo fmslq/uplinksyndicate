@@ -9,6 +9,7 @@ import {TZ} from '../dialer/geo.js';
 import {itemHH} from './buffs.js';
 import {colEnsure,capOf,opsBonus,opLeft,build as colBuild} from './collector.js';
 export const AD={
+ more:{k:1.25,n:10},                                                       // «Ещё один»: после нормы дня предложение взять бонус ×1.25 к $ и XP на следующие n наборов
  norm:100,                                                         // дневная норма наборов (B4); пользователь может поменять позже
  hh:[{from:450,to:510,k:2,name:'Утренний пик'},{from:510,to:600,k:1.5,name:'Утро'},{from:930,to:1050,k:1.5,name:'Вечер'}], // J14: местное время лида 7:30–8:30 ×2, 8:30–10:00 ×1.5, 15:30–17:30 ×1.5; других окон нет
  sig:{TRASH:1,GATEKEEPER:2,MINOR:1,TALK:3,CALLBACK:4,BOOKED:25,DISCOVERY:40},  // Сигнал за статус. Отказы (TALK) дают больше мусора: «шрамы» (D5)
@@ -103,6 +104,7 @@ export const DEF=()=>({sig:0,sigLife:0,tree:{},inv:{},act:[],relic:{},pity:{n:0,
 export const ensure=root=>{const a=root.ad||(root.ad=DEF()),d=DEF();for(const k in d)if(a[k]===undefined)a[k]=d[k];
  if(!a.noShield){a.noShield=1;if(a.shield>0){a.sig+=150*a.shield;a.sigLife+=150*a.shield}a.shield=0}   // кусок 28: «Ключ от щитовой» убран (пропуск чистки поощрял безделье); старые щиты → по 150 Сигнала
  if(!a.noResGrit){a.noResGrit=1;let ref=0;for(const k of ['res','grit']){const lv=a.tree[k]|0;for(let i=0;i<lv;i++)ref+=treeCost(i);delete a.tree[k]}if(ref>0){a.sig+=ref;a.sigLife+=ref}if(a.perk&&a.perk.pick==='p_win'){a.perk.pick=null;a.perk.until=0}}   // r2p26: ветки Резонанс и Стойкость убраны, Сигнал возвращён
+ if(!a.more)a.more={k:'',left:0,taken:0};   // r2p26: «Ещё один»
  colEnsure(a);return a};
 // местное время лида по штату → минуты от полуночи
 export function leadMin(state,now){const z=TZ[String(state||'').toUpperCase()];if(!z)return null;try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date(now));
@@ -151,7 +153,7 @@ export function warmTick(root,now,dayN){const w=ensure(root).warm,st=warmState(r
 export function withAd(mods,root,now,state,dayN=0){const t=adTotals(root,now),hh=happy(state,now),r={...mods,m:{...(mods.m||{})},x:{...(mods.x||{})}};
  r.xAll=(mods.xAll||1)*(1+t.xAll/100);r.mAll=(mods.mAll||1)*(1+t.mAll/100);
  for(const k in t.x)r.x[k]=(r.x[k]||1)*(1+t.x[k]/100);for(const k in t.m)r.m[k]=(r.m[k]||1)*(1+t.m[k]/100);
- const a=ensure(root),k=dayKey(now);if(a.tr.k===k&&a.tr.done.t1)r.mAll*=1.1;          // награда цели «Наборы I»: ×1.1 $ до конца дня
+ const a=ensure(root),k=dayKey(now);if(a.more.left>0){r.mAll*=AD.more.k;r.xAll*=AD.more.k;r.more=AD.more.k}if(a.tr.k===k&&a.tr.done.t1)r.mAll*=1.1;          // награда цели «Наборы I»: ×1.1 $ до конца дня
  if(warmState(root,now,dayN)?.on){for(const c of WARMC){r.x[c]=(r.x[c]||1)*AD.warm.k;r.m[c]=(r.m[c]||1)*AD.warm.k}r.warm=AD.warm.k}
  if(hh){const ih=1+itemHH(root.meta&&root.meta.owned)/100;r.xAll*=hh.k*ih;r.mAll*=hh.k*ih;r.hh=hh}r.fast=0;r.odSec=(mods.odSec||0)+t.odSec;return r}
 const rollTier=(w,rnd)=>{const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=rnd()*tot;for(const[k,v]of Object.entries(w)){if((x-=v)<0)return k}return'c'};
@@ -176,7 +178,7 @@ export function adAfter(root,G,ev,now,{state,dayN=0,lead='',rnd=Math.random,hhMo
  // Сигнал
  const sg=Math.round((AD.sig[cls]||1)*(hh?2:1)*t.sigK);a.sig+=sg;a.sigLife+=sg;o.sig=sg;
  // активные бусты тратят заряд
- for(const x of a.act)if(x.left>0)x.left--;a.act=a.act.filter(x=>x.left>0);
+ for(const x of a.act)if(x.left>0)x.left--;a.act=a.act.filter(x=>x.left>0);if(a.more.left>0)a.more.left--;
  // заморозка: заряд за каждые 25 наборов дня
  if(a.frz.k!==k){a.frz.k=k;a.frz.got=0}const shouldHave=Math.floor(dayN/AD.freeze.per);if(shouldHave>a.frz.got){const mx=AD.freeze.max+t.frz;const add=shouldHave-a.frz.got;a.frz.got=shouldHave;const b=a.frz.ch;a.frz.ch=Math.min(mx,a.frz.ch+add);if(a.frz.ch>b)o.freeze=a.frz.ch}
  // разгон: считаем именно засчитанные статусы во время активного разгона (не разницу dayN-n0)
@@ -317,3 +319,7 @@ export function weekCheck(root,now){const g=root.gh;if(!g)return null;const days
  if(g.wk.b0>=50&&w>g.wk.b0&&g.wk.told!==wk){g.wk.told=wk;return{k:'win',t:`Эта неделя уже лучшая: ${w} наборов (прошлый рекорд ${g.wk.b0})`}}return null}
 // ранг стиля (D3) по темпу за 15 минут и «владельцу на линии»
 export const styleRank=(rate,talk15)=>rate>=60||(rate>=45&&talk15)?'SSS':rate>=50?'SS':rate>=40?'S':rate>=30?'A':rate>=20?'B':rate>=10?'C':'D';
+// «Ещё один» (r2p26): когда набрано не меньше нормы дня — один раз за день предлагаем взять бонус на следующие AD.more.n наборов
+export function moreOffer(root,now,dayN){const a=ensure(root),k=dayKey(now);if(dayN<AD.norm||a.more.k===k)return false;a.more.k=k;return true}
+export function moreTake(root){const a=ensure(root);a.more.left=AD.more.n;a.more.taken=(a.more.taken|0)+1;return a.more.left}
+export const moreLeft=root=>ensure(root).more.left|0;

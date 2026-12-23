@@ -4,7 +4,7 @@
 // и soundUi (звуки интерфейса), оба включены по умолчанию (раньше sfxStatus=false глушил классовые звуки насовсем).
 export class AudioController{
  constructor(bus){this.bus=bus;this.v={sfx:.7,music:.3};this.buf={};this.heat=0;this.ctx=null;this.series=0;
-  this.flags={soundStatus:true,soundUi:true,synthAmbient:false,hum:true};this.clickOn=true;this.amb=null;
+  this.flags={soundStatus:true,soundUi:true,classBase:false,synthAmbient:false,hum:true};this.clickOn=true;this.amb=null;
   bus&&bus.on('volume',e=>{Object.assign(this.v,e);this.applyAmbient()});
   bus&&bus.on('status',e=>this.status(e))}
  init(){if(this.ctx)return this.ctx;const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return null;this.ctx=new C();this.applyAmbient();return this.ctx}
@@ -14,10 +14,11 @@ export class AudioController{
  tone(f,d,type='square',g=.2,slide=0,cat='status'){if(!this.gate(cat))return;const c=this.ctx,o=c.createOscillator(),a=c.createGain(),t=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);a.gain.setValueAtTime(g*this.v.sfx,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(c.destination);o.start(t);o.stop(t+d)}
  noise(d,g=.25,hp=800,cat='status'){if(!this.gate(cat))return;const c=this.ctx,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),a=c.createGain();f.type='highpass';f.frequency.value=hp;a.gain.value=g*this.v.sfx;s.buffer=b;s.connect(f).connect(a).connect(c.destination);s.start()}
  play(name,fn,cat='status'){const b=this.buf[name];if(b&&this.gate(cat)){const s=this.ctx.createBufferSource(),a=this.ctx.createGain();a.gain.value=this.v.sfx;s.buffer=b;s.connect(a).connect(this.ctx.destination);s.start();return}fn()}
- classSfx(e){const k=this.heat=e.step||0,p=1+k*.12;
+ classSfx(e){const k=this.heat=e.step||0,p=1+k*.12;if(this.flags.classBase===false)return this.classExtras(e,p);
   if(e.cls==='TRASH'||e.cls==='GATEKEEPER')this.play('crumple',()=>{this.noise(.18,.3,e.cls==='TRASH'?900:2500);this.tone(110*p,.12,'sawtooth',.15,.5)});
   else if(e.cls==='BOOKED'||e.cls==='DISCOVERY')this.play('ching',()=>{[660,880,1320,1760].forEach((f,i)=>setTimeout(()=>this.tone(f,.5,'triangle',.22),i*70));this.tone(80,.4,'sine',.4,.5)});
-  else this.play('stamp',()=>{this.tone(220*p,.1,'square',.2,.6);this.noise(.05,.2,3000)});
+  else this.play('stamp',()=>{this.tone(220*p,.1,'square',.2,.6);this.noise(.05,.2,3000)});this.classExtras(e,p)}
+  classExtras(e,p){
   if(e.pen==='drop'||e.pen==='reset')this.tone(300,.4,'sawtooth',.2,.3);if(e.odStart)this.tone(55,1.2,'sawtooth',.35,2);
   if(e.captured)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,.4,'triangle',.25),i*110))}
  status(e){if(!this.ctx)return;this.heat=e.step||0;const bad=e.pen||e.spam;this.series=bad?0:Math.min(10,(this.series||0)+1);

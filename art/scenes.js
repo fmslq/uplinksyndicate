@@ -20,17 +20,22 @@ const sky=(t,id)=>`<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1
 const clouds=(id,t)=>{const r=rng(String(id).length*97+String(id).charCodeAt(1));let c='';for(let i=0;i<9;i++){const y=90+r()*330,x=r()*SW,w=260+r()*520;c+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w)}" ry="${f(14+r()*26)}" fill="${i%3?t[4]:t[2]}" opacity="${f(.05+r()*.08)}"/>`}return c};
 // контровой свет (STYLE LOCK: «thin rim light on silhouettes»): копия силуэта цветом света со сдвигом вверх-влево
 const rim=(body,col,dx=-4,dy=-4)=>`<g class="sc-rim" style="--rim:${col}" transform="translate(${dx} ${dy})" opacity=".55">${body}</g>${body}`;
-const wrap=(body,cls='')=>`<svg class="sc-l ${cls}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+// живой город (r2p26): часть окон мигает по-своему, по дороге ходят огни машин. Стили едут вместе с SVG, чтобы работало везде, где рисуется сцена.
+const SCCSS='<style>.sc-tw{animation:scTw 16s steps(1) infinite}.sc-tw.on{animation-name:scTwOn}.sc-car.r{animation:scCarR linear infinite}.sc-car.l{animation:scCarL linear infinite}@keyframes scTw{0%,62%{opacity:1}63%,78%{opacity:0}79%,92%{opacity:1}93%,95%{opacity:0}96%,100%{opacity:1}}@keyframes scTwOn{0%,38%{opacity:0}39%,84%{opacity:1}85%,88%{opacity:0}89%,100%{opacity:1}}@keyframes scCarR{from{transform:translateX(-140px)}to{transform:translateX(1740px)}}@keyframes scCarL{from{transform:translateX(1740px)}to{transform:translateX(-140px)}}@media (prefers-reduced-motion:reduce){.sc-tw,.sc-car{animation:none}}</style>';
+const wrap=(body,cls='')=>`<svg class="sc-l ${cls}" viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${/sc-tw|sc-car/.test(body)?SCCSS:''}${body}</svg>`;
 // ряд домов с окнами: base — линия земли, h — диапазон высот, lit — доля горящих окон
-function row(seed,{base,h0,h1,w0=50,w1=130,col,win,lit=.25,gap=4,x0=-40,x1=SW+40,wx=7,wy=9}){const r=rng(seed);let b='',w='';
+function row(seed,{base,h0,h1,w0=50,w1=130,col,win,lit=.25,gap=4,x0=-40,x1=SW+40,wx=7,wy=9}){const r=rng(seed),rt=rng(seed*7+3);let b='',w='',tw='';
  for(let x=x0;x<x1;){const bw=w0+r()*(w1-w0),bh=h0+r()*(h1-h0),y=base-bh;b+=`M${f(x)} ${base}V${f(y)}h${f(bw)}V${base}z`;
-  if(win)for(let yy=y+14;yy<base-12;yy+=wy+8)for(let xx=x+8;xx<x+bw-10;xx+=wx+7)if(r()<lit)w+=`M${f(xx)} ${f(yy)}h${wx}v${wy}h-${wx}z`;
+  if(win)for(let yy=y+14;yy<base-12;yy+=wy+8)for(let xx=x+8;xx<x+bw-10;xx+=wx+7)if(r()<lit){if(win&&rt()<.1){const du=9+rt()*18;tw+=`<rect class="sc-tw${rt()<.5?' on':''}" x="${f(xx)}" y="${f(yy)}" width="${wx}" height="${wy}" style="animation-duration:${f(du)}s;animation-delay:-${f(rt()*du)}s"/>`}else w+=`M${f(xx)} ${f(yy)}h${wx}v${wy}h-${wx}z`}
   if(r()<.25)b+=`M${f(x+bw*.45)} ${f(y)}v-${f(10+r()*30)}h3v${f(10+r()*30)}z`;x+=bw+gap+r()*14}
- return`<path d="${b}" fill="${col}"/>${win?`<path d="${w}" fill="${win}"/>`:''}`}
+ return`<path d="${b}" fill="${col}"/>${win?`<path d="${w}" fill="${win}"/>`:''}${tw?`<g fill="${win}">${tw}</g>`:''}`}
 const rain=(seed,n=110,op=.18,live=false)=>{if(!live)return'';  // A7: в сценах дождь теперь живой (CSS-слой плеера .st-rain), статичные штрихи не рисуем
  const r=rng(seed);let d='';for(let i=0;i<n;i++){const x=r()*SW,y=r()*SH,l=18+r()*30;d+=`M${f(x)} ${f(y)}l-6 ${f(l)}`}return`<path d="${d}" stroke="#bfe" stroke-opacity="${op}" stroke-width="1.4"/>`};
+// огни машин на дороге: две полосы навстречу друг другу, у каждой машины фары спереди и красный стоп сзади
+const cars=y=>[[1,26,-3,y+30],[1,34,-17,y+30],[-1,30,-9,y+54],[-1,22,-2,y+54]].map(([dir,dur,dl,cy])=>{const s=dir>0?1:-1;
+ return`<g class="sc-car ${dir>0?'r':'l'}" style="animation-duration:${dur}s;animation-delay:${dl}s"><ellipse cx="${16*s}" cy="${cy}" rx="24" ry="6" fill="#ffe9a8" opacity=".12"/><rect x="${dir>0?-32:2}" y="${cy-3}" width="30" height="6" rx="3" fill="#0b0c0e"/><circle cx="0" cy="${cy}" r="2.4" fill="#ffeab0"/><circle cx="${-31*s}" cy="${cy}" r="1.8" fill="#ff3b3b"/></g>`}).join('');
 const ground=(t,y=820)=>`<rect y="${y}" width="${SW}" height="${SH-y}" fill="#050607"/><path d="M0 ${y}H${SW}" stroke="${t[2]}" stroke-opacity=".25" stroke-width="2"/>`+
- Array.from({length:7},(_,i)=>`<ellipse cx="${120+i*230}" cy="${y+40+(i%2)*22}" rx="${70+(i%3)*30}" ry="6" fill="${t[2]}" opacity=".12"/>`).join('');
+ Array.from({length:7},(_,i)=>`<ellipse cx="${120+i*230}" cy="${y+40+(i%2)*22}" rx="${70+(i%3)*30}" ry="6" fill="${t[2]}" opacity=".12"/>`).join('')+cars(y);
 // достопримечательность района (средний план), центр около x=1040
 const LMK=[
  t=>`<path d="M760 820l90-150 70 40 80-120 90 90 60-40 110 180z" fill="#1a1410"/><path d="M800 820l60-90 50 30 70-70 60 50 40 80z" fill="#2a1e14"/>
