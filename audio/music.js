@@ -27,6 +27,7 @@ export class Music{constructor(bus){this.pools={};this.bags={};this.decks=[];thi
   const steps=24;for(let i=0;i<=steps;i++){const x=i/steps,tt=t+fade*x;n.g.gain.linearRampToValueAtTime(Math.sin(x*Math.PI/2)*Math.pow(10,(tr.gainDb||0)/20),tt);o.g.gain.linearRampToValueAtTime(Math.cos(x*Math.PI/2),tt)}setTimeout(()=>{if(this.decks[this.cur]!==o)o.a.pause()},fade*1000+100); this.cur=1-this.cur;this.apply()} // фикс гонки: два next() подряд ставили на паузу уже новую деку — музыка замолкала
  start(){if(this.lib)this.next(1)}
  duck(sec=3){if(!this.ctx)return;this.duckT=this.ctx.currentTime+sec;this.apply();setTimeout(()=>this.apply(),sec*1000+50)}
+ has(kind){const k=String(kind).toLowerCase();return !!(this.pools&&this.pools.stingers||[]).some(t=>String(t.name||t.url).toLowerCase().includes(k))}
  stinger(kind='generic'){const l=this.pools.stingers,now=Date.now();if(!l||!l.length||!this.ctx)return false;if(now-(this.lastSt||0)<4000&&!STINGER_PRIORITY.includes(kind))return false;this.lastSt=now;const k=String(kind).toLowerCase(),m=l.filter(t=>String(t.name||t.url).toLowerCase().includes(k)),L=m.length?m:l;const a=new Audio(L[Math.random()*L.length|0].url);a.volume=Math.min(1,this.v*2+.3);a.play().catch(()=>{});this.duck(3);return true}
  setTracks(list){this.pools={};for(const t of list){(this.pools[t.pool]||(this.pools[t.pool]=[])).push(t)}this.lib=Object.keys(this.pools).length>0;this.bags={}}
  // Папка запоминается (handle в IndexedDB): при следующем запуске достаточно одного клика, чтобы разрешить доступ
