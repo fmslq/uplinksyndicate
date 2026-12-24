@@ -1,24 +1,7 @@
 // Второй слой «сока» рабочей панели (r2p26): серия с огоньком, карточки наград, итог смены картинкой. Только визуал: логику игры не трогает.
 export const CSS2=`
 /* ---- серия: огонёк и цвет числа ---- */
-@property --fa{syntax:'<color>';inherits:true;initial-value:#ff6a1a}
-@property --fb{syntax:'<color>';inherits:true;initial-value:#c8260f}
-@property --fc{syntax:'<color>';inherits:true;initial-value:#ffb347}
-@property --fd{syntax:'<color>';inherits:true;initial-value:#ff8a1f}
 #sk-n{transition:color .9s ease,text-shadow .9s ease}
-.wk-flame{flex:none;align-self:center;width:var(--fs,22px);height:calc(var(--fs,22px)*1.33);margin-left:2px;transform-origin:50% 100%;filter:drop-shadow(0 0 var(--fg,5px) var(--fgc,rgba(255,110,30,.55)));
- transition:--fa .9s ease,--fb .9s ease,--fc .9s ease,--fd .9s ease,width .7s cubic-bezier(.2,1.2,.3,1),height .7s cubic-bezier(.2,1.2,.3,1),filter .9s ease,opacity .35s}
-.wk-flame[hidden]{display:none}
-.wk-flame svg{width:100%;height:100%;overflow:visible;display:block}
-.wk-flame .fo,.wk-flame .fi{transform-box:fill-box;transform-origin:50% 100%}
-.wk-flame .fo{animation:wkFlA var(--fd1,.9s) ease-in-out infinite}
-.wk-flame .fi{animation:wkFlB var(--fd2,.62s) ease-in-out infinite}
-@keyframes wkFlA{0%,100%{transform:scale(1,1) skewX(0)}22%{transform:scale(.95,1.07) skewX(-3deg)}48%{transform:scale(1.04,.96) skewX(2.5deg)}74%{transform:scale(.97,1.05) skewX(-2deg)}}
-@keyframes wkFlB{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(1.06,.95) skewX(3deg)}60%{transform:scale(.94,1.08) skewX(-3.5deg)}}
-.wk-flame.ig{animation:wkIgnite .75s cubic-bezier(.2,1.3,.4,1)}
-.wk-flame.out{animation:wkOut .4s ease-in forwards}
-@keyframes wkIgnite{0%{transform:scale(.3);opacity:0;filter:brightness(2.6)}55%{transform:scale(1.35);opacity:1;filter:brightness(1.6)}100%{transform:scale(1)}}
-@keyframes wkOut{to{transform:scale(.35) translateY(5px);opacity:0}}
 /* ---- итог смены ---- */
 .wk-sum{display:flex;gap:16px;align-items:stretch;margin:0 0 14px;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.01));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .wk-sum .g{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
@@ -32,24 +15,16 @@ export const CSS2=`
 .wk-sum .t small{display:block;margin-top:3px;font:12px var(--ct-text,sans-serif);color:#8b968a}
 @keyframes wkStamp{0%{transform:scale(2.4) rotate(-8deg);opacity:0}60%{transform:scale(.95) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @media (max-width:640px){.wk-sum{flex-direction:column}.wk-sum .g{width:auto}}
-@media (prefers-reduced-motion:reduce){.wk-flame .fo,.wk-flame .fi,.wk-sum .g span{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.wk-sum .g span{animation:none}}`;
 
 // ---------- серия ----------
 const NUM=[[0,'#fff','0 0 0 transparent'],[5,'#fff1cf','0 0 6px rgba(255,220,140,.25)'],[10,'#ffe28a','0 0 10px rgba(255,210,90,.4)'],[15,'#ffd24a','0 0 14px rgba(255,190,40,.5)'],[25,'#ffc01a','0 0 18px rgba(255,170,20,.65)'],[40,'#ffae00','0 0 24px rgba(255,140,0,.8)']];
 export const seriesTier=n=>{let t=0;NUM.forEach((x,i)=>{if(n>=x[0])t=i});return t};
-// огонёк появляется с 5-й серии и растёт/светлеет: оранжевый → янтарный → золотой → белый жар
-export const FLAME=[null,{s:20,a:'#ff6a1a',b:'#c8260f',c:'#ffb347',d:'#ff8a1f',g:5,gc:'rgba(255,110,30,.5)',t:[.95,.65]},{s:24,a:'#ff8a1f',b:'#e03a10',c:'#ffd25a',d:'#ffa021',g:7,gc:'rgba(255,140,30,.6)',t:[.85,.6]},{s:28,a:'#ffa72a',b:'#f0521a',c:'#fff0a0',d:'#ffc23a',g:9,gc:'rgba(255,170,40,.7)',t:[.78,.55]},{s:32,a:'#ffc23a',b:'#ff6a1a',c:'#fff8d0',d:'#ffe066',g:12,gc:'rgba(255,200,60,.8)',t:[.7,.5]},{s:36,a:'#ffe066',b:'#ff8a1f',c:'#ffffff',d:'#fff3b0',g:16,gc:'rgba(255,230,120,.9)',t:[.6,.44]}];
 export const flameTier=n=>n<5?0:n<10?1:n<20?2:n<30?3:n<45?4:5;
-const SVG='<svg viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="wkfo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fb)"/><stop offset="1" style="stop-color:var(--fa)"/></linearGradient><linearGradient id="wkfi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fd)"/><stop offset="1" style="stop-color:var(--fc)"/></linearGradient></defs><path class="fo" fill="url(#wkfo)" d="M12 1.5C12.6 7 19.5 10.2 19.5 19.2C19.5 26 16.2 30.5 12 30.5C7.8 30.5 4.5 26 4.5 19.4C4.5 14.6 7.2 11.8 8.2 8C9.6 9.8 10.4 10.4 11.3 10.6C11.2 7 11 4.6 12 1.5Z"/><path class="fi" fill="url(#wkfi)" d="M12 13.5C12.7 16.8 16 18.6 16 23.2C16 27 14.2 29.2 12 29.2C9.8 29.2 8 27 8 23.4C8 20.4 10.4 18.4 12 13.5Z"/></svg>';
+export const FLAME=[null,{s:20},{s:24},{s:28},{s:32},{s:36}]; // оставлено для совместимости: огонёк убран, остался только цвет числа серии
 export function makeSeries({fx}){
- const reduced=()=>fx()==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches;let flame=null,lastT=-1,lastN=-1;
- const apply=n=>{const num=document.getElementById('sk-n'),box=document.getElementById('streak');if(!num||!box)return;
-  const nt=seriesTier(n),ft=flameTier(n),N=NUM[nt];num.style.color=N[1];num.style.textShadow=N[2];
-  if(!flame||!flame.isConnected){flame=document.createElement('span');flame.className='wk-flame';flame.hidden=true;flame.innerHTML=SVG;box.appendChild(flame);lastT=0}
-  if(ft===lastT)return;const prev=lastT;lastT=ft;
-  if(ft===0){if(prev>0&&!reduced()){flame.classList.remove('ig');flame.classList.add('out');setTimeout(()=>{if(lastT===0){flame.hidden=true;flame.classList.remove('out')}},420)}else flame.hidden=true;return}
-  const F=FLAME[ft],st=flame.style;st.setProperty('--fa',F.a);st.setProperty('--fb',F.b);st.setProperty('--fc',F.c);st.setProperty('--fd',F.d);st.setProperty('--fs',F.s+'px');st.setProperty('--fg',F.g+'px');st.setProperty('--fgc',F.gc);st.setProperty('--fd1',F.t[0]+'s');st.setProperty('--fd2',F.t[1]+'s');
-  const wasHidden=flame.hidden;flame.hidden=false;flame.classList.remove('out');if(!reduced()&&(wasHidden||ft>prev)){flame.classList.remove('ig');void flame.offsetWidth;flame.classList.add('ig');setTimeout(()=>flame.classList.remove('ig'),800)}};
+ let lastN=-1;
+ const apply=n=>{const num=document.getElementById('sk-n');if(!num)return;const N=NUM[seriesTier(n)];num.style.color=N[1];num.style.textShadow=N[2]};
  const watch=()=>{const el=document.getElementById('sk-n');if(!el){setTimeout(watch,600);return}
   const read=()=>{const m=/СЕРИЯ\s+(\d+)/.exec(el.textContent||'');const n=m?+m[1]:0;if(n!==lastN){lastN=n;apply(n)}};read();new MutationObserver(read).observe(el,{childList:true,subtree:true,characterData:true})};
  watch();return{apply}}

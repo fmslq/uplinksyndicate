@@ -53,6 +53,7 @@ export function makeJuice(getLvl,getShake=()=>1){
   case'burn':A(cl,[{filter:'none'},{filter:'sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.35)',offset:.3},{filter:'sepia(1) saturate(5) brightness(.12)',opacity:0,transform:'scale(.93) translateY(20px)'}],900,D({easing:'ease-in'}));
    for(let i=0;i<5;i++)setTimeout(()=>burst(r.left+Math.random()*r.width,r.bottom-8,16,{cols:['#ff9a2a','#ffd84a','#ff5a1f'],dir:-Math.PI/2,spread:1.2,speed:200,g:-160,life:1.1,r:2.2}),D0+i*140);life+=300;break;
   case'slash':{const b=mk();cl.style.clipPath='polygon(0 0,100% 0,0 100%)';b.style.clipPath='polygon(100% 0,100% 100%,0 100%)';
+   const sw=document.createElement('div');sw.className='wk-ghost';Object.assign(sw.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});sw.appendChild(st);document.body.appendChild(sw);nodes.push(sw);A(sw,[{opacity:1},{opacity:1,offset:.3},{opacity:0}],760,D());
    A(cl,[{transform:'none'},{transform:'translate(-26px,-20px) rotate(-4deg)',offset:.2},{transform:`translate(${-W*.35}px,${H}px) rotate(-22deg)`,opacity:0}],760,D());
    A(b,[{transform:'none'},{transform:'translate(26px,20px) rotate(4deg)',offset:.2},{transform:`translate(${W*.35}px,${H}px) rotate(22deg)`,opacity:0}],760,D());
    const len=Math.hypot(r.width,r.height)+80,ang=-Math.atan(r.height/r.width)*180/Math.PI,ln=document.createElement('div');ln.className='wk-slash';ln.style.setProperty('--c',color);

@@ -26,7 +26,7 @@ const wrap=(body,cls='')=>`<svg class="sc-l ${cls}" viewBox="0 0 ${SW} ${SH}" pr
 // ряд домов с окнами: base — линия земли, h — диапазон высот, lit — доля горящих окон
 function row(seed,{base,h0,h1,w0=50,w1=130,col,win,lit=.25,gap=4,x0=-40,x1=SW+40,wx=7,wy=9}){const r=rng(seed),rt=rng(seed*7+3);let b='',w='',tw='';
  for(let x=x0;x<x1;){const bw=w0+r()*(w1-w0),bh=h0+r()*(h1-h0),y=base-bh;b+=`M${f(x)} ${base}V${f(y)}h${f(bw)}V${base}z`;
-  if(win)for(let yy=y+14;yy<base-12;yy+=wy+8)for(let xx=x+8;xx<x+bw-10;xx+=wx+7)if(r()<lit){if(win&&rt()<.1){const du=9+rt()*18;tw+=`<rect class="sc-tw${rt()<.5?' on':''}" x="${f(xx)}" y="${f(yy)}" width="${wx}" height="${wy}" style="animation-duration:${f(du)}s;animation-delay:-${f(rt()*du)}s"/>`}else w+=`M${f(xx)} ${f(yy)}h${wx}v${wy}h-${wx}z`}
+  if(win)for(let yy=y+14;yy<base-12;yy+=wy+8)for(let xx=x+8;xx<x+bw-10;xx+=wx+7)if(r()<lit){if(win&&rt()<.06){const du=9+rt()*18;tw+=`<rect class="sc-tw${rt()<.5?' on':''}" x="${f(xx)}" y="${f(yy)}" width="${wx}" height="${wy}" style="animation-duration:${f(du)}s;animation-delay:-${f(rt()*du)}s"/>`}else w+=`M${f(xx)} ${f(yy)}h${wx}v${wy}h-${wx}z`}
   if(r()<.25)b+=`M${f(x+bw*.45)} ${f(y)}v-${f(10+r()*30)}h3v${f(10+r()*30)}z`;x+=bw+gap+r()*14}
  return`<path d="${b}" fill="${col}"/>${win?`<path d="${w}" fill="${win}"/>`:''}${tw?`<g fill="${win}">${tw}</g>`:''}`}
 const rain=(seed,n=110,op=.18,live=false)=>{if(!live)return'';  // A7: в сценах дождь теперь живой (CSS-слой плеера .st-rain), статичные штрихи не рисуем

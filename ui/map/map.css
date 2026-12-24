@@ -205,6 +205,9 @@
 .wm.rm .br *{animation:none!important;transition:none!important}
 /* живая карта (r2p26): огни машин (SVG под туманом) и мерцание огней в захваченных районах */
 .wm-traf{position:absolute;left:0;top:0;width:3600px;height:2400px;pointer-events:none}
-.wm-lt{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:radial-gradient(circle,#ffe9a8,rgba(255,200,90,0) 70%);opacity:0;animation:wmLt var(--du) ease-in-out var(--dl) infinite}
+.wm-lt{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(circle,#ffe9a8,rgba(255,200,90,0) 70%);opacity:0;animation:wmLt var(--du) ease-in-out var(--dl) infinite}
 @keyframes wmLt{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.95;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.wm-lt{animation:none;opacity:0}}
+.wm-bl{fill:#ff5a4a;filter:drop-shadow(0 0 6px #ff5a4a);animation:wmBl 1.4s steps(1) infinite}.wm-bl.b{fill:#fff1c0;filter:drop-shadow(0 0 6px #fff1c0);animation-delay:-.7s}
+@keyframes wmBl{0%,49%{opacity:1}50%,100%{opacity:.12}}
+@media (prefers-reduced-motion:reduce){.wm-bl{animation:none}}

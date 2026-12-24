@@ -64,7 +64,7 @@ export function makeSprint({d,save,S,J,toast,persistGame,mmss,SPRINT,sfx=()=>{}}
 
  const setHue=(p,el)=>{const[h1,h2]=SPR_H(p),st=el.style;st.setProperty('--h1',String(h1));st.setProperty('--h2',String(h2));st.setProperty('--sa',String(Math.round(58+42*p)));st.setProperty('--la',String(Math.round(66-14*p)))};
  // тёплые огоньки от заливки на стадиях 3–5 (редко, по одному)
- const ember=()=>{const el=$('#spr');if(!el||busy||document.hidden||S.fx==='off'||reduce())return;const stg=sprStage(d.ses.sprint|0,SPRINT);if(stg<3)return;
+ const ember=()=>{const el=$('#spr');if(!el||busy||document.hidden||S.fx==='off'||reduce()||document.documentElement.classList.contains('lowfx'))return;const stg=sprStage(d.ses.sprint|0,SPRINT);if(stg<3)return;
   const f=$('#spr-f'),r=el.getBoundingClientRect(),fr=f?f.getBoundingClientRect():r,e=document.createElement('i');e.className='wk-spr-em';const w=2+Math.random()*2,x=fr.left+8+Math.random()*Math.max(4,fr.width-16),c=`hsl(${35+Math.round(Math.random()*20)} 100% ${62+stg*3}%)`;
   e.style.cssText=`left:${x}px;top:${r.top+r.height*.4}px;width:${w}px;height:${w}px;background:${c};box-shadow:0 0 ${5+stg*2}px ${c}`;document.body.appendChild(e);
   e.animate([{transform:'translate(0,0) scale(1)',opacity:0},{transform:`translate(${(Math.random()-.5)*8}px,-7px) scale(1)`,opacity:1,offset:.2},{transform:`translate(${(Math.random()-.5)*18}px,${-(14+Math.random()*(8+stg*6))}px) scale(.3)`,opacity:0}],{duration:800+Math.random()*500,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.remove()};

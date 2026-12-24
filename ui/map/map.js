@@ -49,16 +49,20 @@ export function makeMap(o){ // o: {save, G(), info()->{lvl,xp,money}, persist(),
  const riddle=()=>{const d=nextHid();if(d>12)return'';const [x,y,R]=NODES[d-1];return`<div class="wm-rd" style="left:${x}px;top:${y+R*.35}px"><i>${esc(RIDDLES[d-1])}</i></div>`};
  const embers=()=>{const r=rng(5);let s='';for(let d=ms.cur+1;d<=12;d++){const [x,y,R]=NODES[d-1];for(let k=0;k<3;k++)s+=`<i class="wm-e" style="left:${Math.round(x+(r()-.5)*R*1.6)}px;top:${Math.round(y+(r()-.5)*R)}px;--dl:${(r()*6).toFixed(1)}s;--du:${(4+r()*4).toFixed(1)}s"></i>`}return s};
  // живая карта (r2p26): огни машин по открытым дорогам между видимыми районами (под туманом, поэтому в закрытых местах их нет) и мерцание огней в захваченных районах
- const lights=()=>{const r=rng(11);let s='';for(let d=1;d<=Math.min(12,ms.cur);d++){if(!vis(d))continue;const [x,y,R]=NODES[d-1];for(let k=0;k<7;k++){const a=r()*6.283,q=.25+r()*.55;s+=`<i class="wm-lt" style="left:${Math.round(x+Math.cos(a)*R*q)}px;top:${Math.round(y+Math.sin(a)*R*q*.7)}px;--dl:${(r()*5).toFixed(1)}s;--du:${(2.5+r()*3.5).toFixed(1)}s"></i>`}}return s};
+ const lights=()=>{const r=rng(11);let s='';for(let d=1;d<=Math.min(12,ms.cur);d++){if(!vis(d))continue;const [x,y,R]=NODES[d-1];for(let k=0;k<11;k++){const a=r()*6.283,q=.2+r()*.65;s+=`<i class="wm-lt" style="left:${Math.round(x+Math.cos(a)*R*q)}px;top:${Math.round(y+Math.sin(a)*R*q*.7)}px;--dl:${(r()*5).toFixed(1)}s;--du:${(2.5+r()*3.5).toFixed(1)}s"></i>`}}return s};
  let trafSig='';
+ // длина дороги по точкам пути (не зависит от того, отрисована ли карта: getTotalLength на ещё не вставленном SVG даёт 0)
+ const pathLen=d=>{const n=(d.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);let L=0;for(let i=2;i+1<n.length;i+=2)L+=Math.hypot(n[i]-n[i-2],n[i+1]-n[i-1]);return L};
  const traffic=()=>{const host=$('.wm-traf');if(!host)return;if(reduce()){host.innerHTML='';trafSig='';return}
   const roadsOn=[];for(let k=1;k<12;k++){if(!vis(k)||!vis(k+1))continue;if(BRIDGES[k+1]&&ms.bridge(k+1)!=='open')continue;roadsOn.push(k)}
-  const sig=roadsOn.join(',');if(sig===trafSig)return;trafSig=sig;
-  host.innerHTML=roadsOn.map(k=>`<path id="wt${k}" d="${segD(k,k+1)}" fill="none" stroke="none"/>`).join('');let s='';const r=rng(23);
-  for(const k of roadsOn){const p=host.querySelector('#wt'+k);const L=p?p.getTotalLength():0;if(!(L>60))continue;
-   [[0,'#ffeab0'],[1,'#ff6a5a']].concat(L>700?[[0,'#ffeab0']]:[]).forEach(([rev,col])=>{const dur=Math.max(11,L/55+r()*4),off=(r()*dur).toFixed(1);
-    s+=`<g opacity="0"><circle r="15" fill="${col}" opacity=".16"/><circle r="4.5" fill="${col}"/><animateMotion dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite" ${rev?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}><mpath href="#wt${k}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite"/></g>`})}
-  host.insertAdjacentHTML('beforeend',s)};
+  const sig=roadsOn.join(',');if(sig===trafSig)return;trafSig=sig;const r=rng(23);let s=roadsOn.map(k=>`<path id="wt${k}" d="${segD(k,k+1)}" fill="none" stroke="none"/>`).join('');
+  for(const k of roadsOn){const L=pathLen(segD(k,k+1));if(!(L>60))continue;const n=L>900?5:L>500?4:3;
+   for(let j=0;j<n;j++){const rev=j%2,dur=Math.max(12,L/48+r()*5),off=(r()*dur).toFixed(1),hl=rev?'#ff6a5a':'#fff4c8';
+    // машина смотрит по ходу движения (rotate=auto / auto-reverse): фары спереди, стопы сзади
+    s+=`<g opacity="0"><ellipse cx="34" cy="0" rx="36" ry="15" fill="#ffe9a8" opacity="${rev?0:.2}"/><rect x="-15" y="-6" width="30" height="12" rx="5" fill="#0b0c0e" stroke="rgba(255,255,255,.18)" stroke-width="1"/><circle cx="14" cy="-3.5" r="2.8" fill="#fff4c8"/><circle cx="14" cy="3.5" r="2.8" fill="#fff4c8"/><circle cx="-14" cy="-3.5" r="2.2" fill="#ff3b3b"/><circle cx="-14" cy="3.5" r="2.2" fill="#ff3b3b"/><animateMotion dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite" rotate="${rev?'auto-reverse':'auto'}" ${rev?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}><mpath href="#wt${k}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.07;.93;1" dur="${dur.toFixed(1)}s" begin="-${off}s" repeatCount="indefinite"/></g>`}}
+  // мигалки на открытых мостах: два огня по очереди
+  for(const k of roadsOn)if(BRIDGES[k+1]){const [x,y]=midOf(k+1);s+=`<circle class="wm-bl" cx="${Math.round(x-14)}" cy="${Math.round(y)}" r="5"/><circle class="wm-bl b" cx="${Math.round(x+14)}" cy="${Math.round(y)}" r="5"/>`}
+  host.innerHTML=s};
  const doneD=()=>{let d='';for(let k=1;k<ms.cur;k++)if(ms.bridge(k+1)==='open')d+=segD(k,k+1);return d};
  // значки мостов: готов — пульсирующая кнопка «Открыть мост», нет прохода — замок с названием прохода
  const bmark=d=>{const st=ms.bridge(d),B=BRIDGES[d];if(!B||st==='open'||st==='locked')return'';const [x,y]=midOf(d),k=keyFor(d);

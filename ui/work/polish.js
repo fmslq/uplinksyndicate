@@ -5,12 +5,15 @@
 // Всё на WAAPI/CSS-transform, выключается при fx=off и prefers-reduced-motion.
 import {CSS2,makeSeries,makeRewardFx,makeSummaryFx} from './juice2.js';
 import {MORE_CSS,makeOneMore} from './onemore.js';
-const CSS=`/* ---- тактильные кнопки: «клавиша» с нижней гранью и тенью, вдавливается при нажатии ---- */
+const CSS=`/* ---- экономный режим: включается сам, когда fps проседает (много вкладок, режим энергосбережения). Гасит только декоративные бесконечные анимации. ---- */
+.lowfx .wk-spr,.lowfx .wk-spr i s,.lowfx .wk-dist .bar::after,.lowfx .wk .wk-dial.on,.lowfx .sc-tw,.lowfx .sc-car,.lowfx .wm-lt,.lowfx .wm-bl,.lowfx .wk-spr-em{animation:none!important}
+.lowfx .wk .ct-panel::after{display:none}
+/* ---- тактильные кнопки: «клавиша» с нижней гранью и тенью, вдавливается при нажатии ---- */
 .wk .wk-st:not(.cur){box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 26%,#1a211c),inset 0 -3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.6),0 7px 12px rgba(0,0,0,.35)}
 .wk .wk-st:not(.cur):hover:not(:active){box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,#1a211c),inset 0 -3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.6),0 7px 14px rgba(0,0,0,.35),0 0 16px color-mix(in srgb,var(--c) 30%,transparent)}
 .wk .wk-st:not(.cur):active{transform:translateY(3px);box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,#1a211c),inset 0 -1px 0 rgba(0,0,0,.4),0 0 0 rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.3)}
-/* ---- стекло: панели чуть прозрачные с размытием и тонкой кромкой света ---- */
-.wk .ct-panel{--k-s1:rgba(14,19,16,.74);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2)}
+/* ---- стекло: панели чуть прозрачные, с диагональным бликом и кромкой света (без backdrop-filter: он ломает position:fixed внутри и тормозит) ---- */
+.wk .ct-panel{--k-s1:rgba(14,19,16,.74)}
 .wk .ct-panel::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 30%,transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
 .wk-st{transition:transform .12s var(--ct-ease,ease),filter .12s}
 .wk-st:hover:not(:active){transform:translateY(-1px)}
@@ -22,6 +25,14 @@ const CSS=`/* ---- тактильные кнопки: «клавиша» с ни
 .wk .wk-dial.on{animation:wkLiveSoft 4s ease-in-out infinite}
 @keyframes wkBarSheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 @media (prefers-reduced-motion:reduce){.wk-dist .bar::after,.wk .wk-dial.on{animation:none}}`+CSS2+MORE_CSS;
+// Замер плавности: медиана интервала между кадрами за ~2.5 с. Выкидываем паузы (вкладка была в фоне). <26 мс на кадр (≈38 fps) считаем плохим.
+export const perfVerdict=frames=>{const f=frames.filter(x=>x>0&&x<250).sort((a,b)=>a-b);if(f.length<20)return null;const med=f[f.length>>1];return med>26?'bad':'ok'};
+export function makePerf(){if(typeof document==='undefined'||typeof requestAnimationFrame==='undefined')return;const root=document.documentElement;let bad=0,good=0;
+ const set=on=>root.classList.toggle('lowfx',on);
+ try{navigator.getBattery&&navigator.getBattery().then(b=>{if(!b.charging&&b.level<.2)set(true)})}catch(e){}
+ const sample=()=>{if(document.hidden){setTimeout(sample,4000);return}const fr=[];let last=performance.now(),t0=last;const f=t=>{fr.push(t-last);last=t;if(t-t0<2500&&!document.hidden)requestAnimationFrame(f);else done()};requestAnimationFrame(f);
+  const done=()=>{const v=perfVerdict(fr);if(v==='bad'){bad++;good=0;if(bad>=2)set(true)}else if(v==='ok'){good++;bad=0;if(good>=3)set(false)}setTimeout(sample,12000)}};
+ setTimeout(sample,6000)}
 export const numIn=(s,re)=>{const m=re.exec(String(s||''));return m?+m[1]:null};
 export function makePolish({fx,api}){
  if(typeof document==='undefined')return{};
@@ -41,5 +52,5 @@ export function makePolish({fx,api}){
   new MutationObserver(()=>{const v=numIn(el.textContent,re);if(v!=null&&last!=null&&v>last)pop(el,big);if(v!=null)last=v}).observe(el,{childList:true,subtree:true,characterData:true})};
  watch('#sk-n',/СЕРИЯ\s+(\d+)/,true);watch('#day',/сегодня\s+(\d+)/,false);
 
- makeSeries({fx});makeRewardFx({fx});makeSummaryFx({fx});if(api)makeOneMore({api,fx});
+ makePerf();makeSeries({fx});makeRewardFx({fx});makeSummaryFx({fx});if(api)makeOneMore({api,fx});
  return{ripple,pop}}
